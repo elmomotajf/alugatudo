@@ -59,6 +59,7 @@ export function createApp() {
       throw new HttpError(403, "Origem não permitida.");
     next();
   });
+  app.get("/api/status", (_req, res) => { res.json({ photos: config.photos }); });
   app.use("/api/uploads", uploadsRouter);
   app.use(express.json({ limit: "100kb" }));
   app.use("/api/auth", authRouter);

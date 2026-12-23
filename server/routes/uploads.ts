@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import express, { Router } from "express";
 import sharp from "sharp";
 import { requireUser } from "../auth";
+import { config } from "../config";
 import { one, pool, rows } from "../db";
 import { HttpError } from "../http";
 import { deleteImages, publicUrl, putImage } from "../storage";
@@ -10,7 +11,11 @@ export const uploadsRouter = Router();
 const MAX_DRAFTS = 60;
 
 // A sessão é conferida antes de ler o corpo: visitante anônimo não ocupa memória com 12 MB.
-uploadsRouter.post("/", async (req, _res, next) => { await requireUser(req); next(); },
+uploadsRouter.post("/", async (req, _res, next) => {
+  await requireUser(req);
+  if (!config.photos) throw new HttpError(503, "O envio de fotos ainda não está ligado.");
+  next();
+},
   express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "12mb" }),
   async (req, res) => {
     const userId = await requireUser(req);

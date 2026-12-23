@@ -85,6 +85,8 @@ Se não foi você, ignore este e-mail. Sua senha continua a mesma.` });
 }
 
 authRouter.post("/forgot", limiter, (req, res) => {
+  if (!config.mail && config.production)
+    throw new HttpError(503, `A recuperação por e-mail ainda não está ligada. Escreva para ${company("securityEmail")}.`);
   const { email } = parse(z.object({ email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)) }), req.body);
   // Responde antes de procurar a conta: nem o texto nem o tempo revelam se o e-mail existe.
   res.json({ ok: true });

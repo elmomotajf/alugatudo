@@ -2,7 +2,7 @@ import { CATEGORIES, categoryById, subcategoryById } from "@shared/categories";
 import { brl, DESCRIPTION_MAX, listingInput, listingPath, mainPrice, MAX_PHOTOS, PERIODS, TITLE_MAX, type Attrs, type City, type ListingDetail, type ListingInput, type Photo, type SessionUser } from "@shared/listing";
 import { ZONES } from "@shared/regions";
 import { suggestAttrs, suggestSubcategory } from "@shared/suggest";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, MapPin, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -137,6 +137,8 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
   const [params] = useSearchParams();
   const step = STEPS.findIndex(s => s.id === params.get("etapa"));
   const [d, setD] = useState<Draft>(() => (listing ? fromListing(listing) : blank(user)));
+  // Enquanto o servidor não tem onde guardar fotos, dá para anunciar sem elas.
+  const noPhotos = useQuery({ queryKey: ["status"], queryFn: () => api<{ photos: boolean }>("/status"), staleTime: Infinity }).data?.photos === false;
   const [items, setItems] = useState<Item[]>(() => (listing?.photos ?? []).map(photo => ({ key: photo.id, photo, name: "" })));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [cepNote, setCepNote] = useState("");
@@ -181,7 +183,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
     for (const i of listingInput.safeParse(body).error?.issues ?? []) found[i.path.join(".")] ??= i.message;
     // No passo a passo dá para seguir com a foto ainda subindo; só publicar espera.
     if (uploading && (listing || last)) found.images = "Aguarde o envio das fotos terminar";
-    else if (!listing && !uploading && !body.images.length) found.images = "Adicione pelo menos uma foto para publicar";
+    else if (!listing && !noPhotos && !uploading && !body.images.length) found.images = "Adicione pelo menos uma foto para publicar";
     return { body, found };
   }
   function submit() {
@@ -226,7 +228,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
   const zones = d.place.cidade ? ZONES[d.place.cidade] : undefined;
 
   const changePhotos: typeof setItems = v => { setItems(v); setErrors(({ images: _, ...rest }) => rest); };
-  const photos = <Photos items={items} setItems={changePhotos} error={errors.images} />;
+  const photos = noPhotos ? <p className="panel px-4 py-3">O envio de fotos ainda não está ligado. Publique sem fotos e adicione depois, em Editar.</p> : <Photos items={items} setItems={changePhotos} error={errors.images} />;
   const titleField = (
     <Field id="title" label="Título" error={errors.title} hint={`${d.title.length} de ${TITLE_MAX}`}>
       <input id="title" maxLength={TITLE_MAX} value={d.title} onChange={e => set("title", e.target.value)} className="input" placeholder="Ex.: Betoneira 400 L CSM com motor 2 CV" {...invalid("title", errors.title)} /></Field>

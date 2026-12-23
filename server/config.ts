@@ -1,6 +1,7 @@
 import "dotenv/config";
 
-const env = process.env;
+// Colar no painel costuma trazer aspas e espaços junto.
+const env = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, v?.trim().replace(/^(["'])(.*)\1$/, "$2")])) as NodeJS.ProcessEnv;
 const vercel = Boolean(env.VERCEL);
 const production = env.NODE_ENV === "production" || vercel;
 
@@ -10,14 +11,11 @@ const r2Missing: string[] = [...r2Vars.filter(k => !env[k]), ...(env.R2_ENDPOINT
 const mailMissing = mailVars.filter(k => !env[k]);
 const hasR2 = !r2Missing.length, hasMail = !mailMissing.length;
 
-// Tudo o que falta de uma vez, para não descobrir uma variável por publicação.
-// Em produção, foto em disco se perde no próximo deploy, e sem e-mail ninguém recupera a senha.
-const missing = [
-  ...(env.DATABASE_URL ? [] : ["DATABASE_URL"]),
-  ...(!hasR2 && (r2Vars.some(k => env[k]) || (production && env.ALLOW_LOCAL_UPLOADS !== "1")) ? r2Missing : []),
-  ...(!hasMail && (production || mailVars.some(k => env[k])) ? mailMissing : []),
-];
-if (missing.length) throw new Error(`Faltam variáveis de ambiente: ${missing.join(", ")}. Explicação de cada uma em .env.example.`);
+if (!env.DATABASE_URL) throw new Error("Falta a variável de ambiente DATABASE_URL. Explicação em .env.example.");
+// Sem R2 ou e-mail o site funciona, só com essas partes desligadas e avisadas na tela.
+if (production || r2Vars.some(k => env[k])) if (!hasR2) console.warn(`AVISO: sem o Cloudflare R2. Faltam: ${r2Missing.join(", ")}.`);
+if (production || mailVars.some(k => env[k])) if (!hasMail) console.warn(`AVISO: sem envio de e-mail, ninguém recupera a senha. Faltam: ${mailMissing.join(", ")}.`);
+const publicUrl = env.R2_PUBLIC_URL?.replace(/\/+$/, "") ?? "";
 
 export const config = {
   production,
@@ -29,11 +27,13 @@ export const config = {
   clientPortHeader: env.CLIENT_PORT_HEADER || null,
   authLimit: Number(env.AUTH_RATE_LIMIT ?? 20),
   mail: hasMail ? { apiKey: env.RESEND_API_KEY!, from: env.MAIL_FROM!, baseUrl: env.RESEND_BASE_URL || "https://api.resend.com" } : null,
+  /** Em produção o disco se perde a cada publicação: sem R2, não se aceita foto. */
+  photos: hasR2 || !production || env.ALLOW_LOCAL_UPLOADS === "1",
   r2: hasR2 ? {
     endpoint: env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     accessKeyId: env.R2_ACCESS_KEY_ID!,
     secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
     bucket: env.R2_BUCKET!,
-    publicUrl: env.R2_PUBLIC_URL!.replace(/\/$/, ""),
+    publicUrl: /^https?:/.test(publicUrl) ? publicUrl : `https://${publicUrl}`,
   } : null,
 };

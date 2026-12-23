@@ -29,8 +29,9 @@ O preparo **apaga** o banco de teste e recusa qualquer banco cujo nome não term
 
 ## Produção
 
-**Vercel** (`vercel.json` já configura tudo): em Settings > Environment Variables, crie `DATABASE_URL`, `RESEND_API_KEY`, `MAIL_FROM` e as
-`R2_*`, e publique de novo. O build aplica as migrations no banco de produção e para se faltar variável, dizendo quais.
+**Vercel** (`vercel.json` já configura tudo): em Settings > Environment Variables, crie `DATABASE_URL` e publique
+de novo: o build aplica as migrations no banco de produção. Sem `R2_*` o envio de fotos fica desligado; sem `RESEND_API_KEY` e
+`MAIL_FROM`, a recuperação de senha. O log do build avisa o que falta.
 `APP_ORIGIN` só é preciso com domínio próprio. No Supabase, use a URL do
 *Transaction pooler* (porta 6543), e mantenha `regions` do `vercel.json` na região do banco: hoje `pdx1`,
 para o Supabase em `us-west-2` (Oregon). Com o banco em São Paulo, troque para `gru1`.
@@ -40,11 +41,11 @@ A limpeza do que vence roda de carona nas visitas; não há cron.
 
 - `APP_ORIGIN` com `https://` e `TRUST_PROXY` com o número de proxies na frente.
 - **R2:** crie o bucket, ligue um Custom Domain (`R2_PUBLIC_URL`) e um token "Object Read & Write".
-  Sem as `R2_*` o servidor se recusa a subir em produção. As fotos passam pelo servidor, que as
+  Sem as `R2_*`, produção não aceita fotos. As fotos passam pelo servidor, que as
   converte para WebP em dois tamanhos e remove o GPS; o bucket não precisa de CORS.
 
-- **E-mail:** `RESEND_API_KEY` (só permissão de envio) e `MAIL_FROM` com domínio verificado no Resend. Também obrigatórias em
-  produção. Deixe desligado no Resend o rastreio de cliques do domínio: ele reescreveria o link de troca de senha.
+- **E-mail:** `RESEND_API_KEY` (só permissão de envio) e `MAIL_FROM` com domínio verificado no Resend. Sem elas ninguém
+  recupera a senha em produção. Deixe desligado no Resend o rastreio de cliques do domínio: ele reescreveria o link de troca de senha.
 
 ## Moderação
 

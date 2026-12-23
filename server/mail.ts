@@ -7,6 +7,8 @@ export type Mail = { to: string; subject: string; text: string };
 
 /** Envia pela API do Resend. Sem chave, em desenvolvimento, mostra o e-mail no terminal. */
 export async function sendMail({ to, subject, text }: Mail) {
+  // Em produção o log não pode receber o link de troca de senha.
+  if (!config.mail && config.production) throw new Error("e-mail não enviado: falta configurar o Resend");
   if (!config.mail) return void console.log(`\n--- e-mail para ${to}\n${subject}\n\n${text}\n---\n`);
   // A mesma chave em todas as tentativas impede e-mail repetido.
   const key = `alugatudo/${randomUUID()}`;
