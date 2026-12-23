@@ -58,7 +58,7 @@ export function createApp() {
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }));
 
-  app.use((_req, res, next) => { res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"); next(); });
+  app.use((_req, res, next) => { res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(), usb=()"); next(); });
   app.use(["/api", "/health", "/anuncio"], floodLimit);
 
   app.get("/health", async (_req, res) => { await pool.query("SELECT 1"); res.json({ ok: true }); });

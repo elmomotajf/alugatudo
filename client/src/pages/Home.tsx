@@ -3,7 +3,7 @@ import type { SearchResult } from "@shared/listing";
 import { regionsOf, STATES, stateName } from "@shared/regions";
 import { useQuery } from "@tanstack/react-query";
 import { PackageOpen, Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrazilMap, useCounts } from "@/components/BrazilMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -13,6 +13,7 @@ import { PlaceButton } from "@/components/PlacePicker";
 import { SearchBox } from "@/components/SearchBox";
 import { Alert, Empty, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
+import { firstAsk, locateState } from "@/lib/geo";
 import { inPlace, loadPlace, placeParams, savePlace } from "@/lib/place";
 import { useTitle } from "@/lib/session";
 
@@ -28,6 +29,16 @@ export function Home() {
   const search = () => navigate(href(q.trim() ? { q: q.trim() } : {}));
   const pickState = (uf: string) => { savePlace({ uf }); setPlace({ uf }); };
   const uf = place.uf;
+  // Primeira visita, sem lugar escolhido: pergunta onde a pessoa está. Recusa ou falha não atrapalham, ela segue vendo o Brasil todo.
+  useEffect(() => {
+    if (loadPlace().uf || !firstAsk()) return;
+    locateState().then(found => {
+      // Quem escolheu um lugar enquanto o navegador perguntava fica com o que escolheu.
+      if (loadPlace().uf) return;
+      savePlace({ uf: found });
+      setPlace({ uf: found });
+    }, () => {});
+  }, []);
 
   return <>
     <section className="mx-auto grid max-w-7xl items-center gap-x-12 gap-y-10 px-4 pb-14 pt-10 lg:grid-cols-[1.15fr_1fr] lg:pt-14">

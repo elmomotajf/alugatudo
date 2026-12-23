@@ -118,7 +118,8 @@ export const Privacy = () => (
         ["Denúncias", "Quem denunciou, quem foi denunciado, o motivo e uma cópia do que foi denunciado: anúncio, perfil, avaliação ou as últimas 30 mensagens da conversa", "Analisar golpes e abusos e guardar prova da decisão", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
         ["Atendimento", "O que você nos enviar por e-mail", "Responder ao seu pedido", "Execução de contrato (art. 7º, V)"],
       ]} />
-      <p>Não usamos ferramentas de análise de comportamento, publicidade de terceiros, biometria nem a localização precisa do seu aparelho.</p>
+      <p>Não usamos ferramentas de análise de comportamento, publicidade de terceiros nem biometria.</p>
+      <p><strong>Localização do aparelho:</strong> na primeira visita, o navegador pergunta se você quer informar onde está. Se permitir, o próprio aparelho descobre o seu estado para mostrar anúncios de perto. A posição não é enviada para nós nem guardada: fica salvo só o estado, no seu navegador. Se recusar, tudo funciona igual e você escolhe o lugar na lista.</p>
     </S>
     <S title="4. Quem vê os seus dados">
       <List items={[
@@ -170,7 +171,8 @@ export const Cookies = () => (
     <S title="2. O que usamos">
       <Table head={["Nome", "Tipo", "Para quê", "Duração"]} rows={[
         ["__Host-sid", "Cookie próprio, necessário", "Manter você conectado. Só é criado quando você entra na conta", "30 dias, ou até sair"],
-        ["lugar", "Armazenamento local", "Lembrar a cidade ou região que você escolheu na busca", "Até você apagar os dados do site"],
+        ["lugar", "Armazenamento local", "Lembrar o estado, a região ou a cidade da sua busca", "Até você apagar os dados do site"],
+        ["lugar-perguntado", "Armazenamento local", "Não pedir sua localização de novo a cada visita", "Até você apagar os dados do site"],
       ]} />
       <p>Não usamos cookies de estatística, de publicidade nem de terceiros. Por isso o site não mostra um aviso pedindo consentimento.</p>
     </S>

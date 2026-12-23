@@ -1,9 +1,10 @@
 import { normalize, type City, type Neighborhood } from "@shared/listing";
 import { regionById, REGIONS, regionsOf, STATES, stateName } from "@shared/regions";
-import { ChevronLeft, ChevronRight, MapPin, Search } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, LocateFixed, MapPin, Search } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { locateState } from "@/lib/geo";
 import { cityPlace, placeLabel, savePlace, useCities, type Place } from "@/lib/place";
 import { Alert, Modal, Spinner } from "./ui";
 
@@ -67,6 +68,9 @@ export function PlaceModal({ value, onPick, onClose, cityOnly }: {
   const pick = (p: Place) => { onPick(p); onClose(); };
   const open = (nextUf?: string, nextRegiao?: string) => { setUf(nextUf); setRegiao(nextRegiao); setText(""); };
 
+  // Para anunciar é preciso chegar até a cidade; para buscar, o estado já basta.
+  const locate = useMutation({ mutationFn: locateState, onSuccess: found => (cityOnly ? open(found) : pick({ uf: found })) });
+
   const q = normalize(text.trim());
   const match = (s: string) => normalize(s).includes(q);
   const regions = uf ? regionsOf(uf) : [];
@@ -92,6 +96,12 @@ export function PlaceModal({ value, onPick, onClose, cityOnly }: {
       {!uf && q && <Suggestions text={text.trim()} cityOnly={cityOnly} onPick={pick} onOpen={open} />}
       <ul className="py-2">
         {!uf && !q && <>
+          <li>
+            <button type="button" disabled={locate.isPending} onClick={() => locate.mutate()} className="flex min-h-12 w-full items-center gap-2 px-5 py-2 text-left text-sky hover:bg-raised focus-visible:-outline-offset-2">
+              <LocateFixed className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />{locate.isPending ? "Procurando seu estado" : "Usar minha localização"}
+            </button>
+            {locate.isError && <div className="px-5 pb-2"><Alert>{locate.error.message}</Alert></div>}
+          </li>
           {!cityOnly && <Row onClick={() => pick({})}>Todo o Brasil</Row>}
           {STATES.map(s => <Row key={s.uf} more onClick={() => open(s.uf)}>{s.name}</Row>)}
         </>}
