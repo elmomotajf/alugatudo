@@ -41,8 +41,9 @@ function Thread({ id }: { id: string }) {
       <div className="min-w-0 flex-1"><h1 className="font-semibold"><Link to={profilePath(c.other.id)} className="hover:underline">{c.other.name}</Link></h1><Link to={listingPath({ id: c.listingId, title: c.listingTitle })} className="link block truncate text-sm">{c.listingTitle}</Link></div>
       <ReportButton target={{ conversationId: c.id }} label="Denunciar" className="shrink-0 px-3 text-sm text-muted" />
     </div>
-    {c.hasPhone && <PhoneReveal listing={{ id: c.listingId, title: c.listingTitle }} className="border-b border-line p-3" />}
     <Deal c={c} />
+    {c.hasPhone && (c.deal === "done" ? <PhoneReveal listing={{ id: c.listingId, title: c.listingTitle }} className="border-b border-line p-3" />
+      : <p className="border-b border-line px-3 py-2 text-sm text-muted">O WhatsApp do anunciante aparece quando os dois confirmarem o aluguel.</p>)}
     <div role="log" aria-label="Mensagens" className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
       {messages.map(m => (
         <div key={m.id} className={`w-fit max-w-[80%] rounded-lg px-3 py-2 ${m.mine ? "ml-auto bg-brand text-white" : "bg-raised"}`}>

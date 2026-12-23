@@ -12,7 +12,7 @@ export const COMPANY = {
 };
 /** Data mostrada nas páginas e versão gravada em cada cadastro. Mude as duas junto com o texto; no mesmo dia, só o número da versão. */
 export const POLICIES_DATE = "23 de dezembro de 2026";
-export const POLICIES_VERSION = `${POLICIES_DATE}, versão 3`;
+export const POLICIES_VERSION = `${POLICIES_DATE}, versão 4`;
 
 const LABELS: Record<keyof typeof COMPANY, string> = {
   legalName: "nome do responsável", taxId: "CPF ou CNPJ", address: "endereço", privacyOfficer: "nome do encarregado",

@@ -75,8 +75,8 @@ function Contact({ l }: { l: ListingDetail }) {
       <Field id="mensagem" label="Mensagem"><textarea id="mensagem" rows={3} maxLength={2000} required value={text} onChange={e => setCustom(e.target.value)} className="input" /></Field>
       {send.isError && <Alert>{send.error.message}</Alert>}
       <button className="btn-primary w-full" disabled={send.isPending}><MessageCircle className="size-5" aria-hidden />{user ? "Enviar mensagem" : "Entrar para enviar mensagem"}</button>
-      {l.hasPhone && (l.talking ? <PhoneReveal listing={l} />
-        : <p className="flex items-center gap-2 text-sm text-muted"><Phone className="size-4 shrink-0 text-sky" aria-hidden />O WhatsApp do anunciante aparece depois que você enviar a mensagem.</p>)}
+      {l.hasPhone && (l.dealt ? <PhoneReveal listing={l} />
+        : <p className="flex items-center gap-2 text-sm text-muted"><Phone className="size-4 shrink-0 text-sky" aria-hidden />O WhatsApp do anunciante aparece quando os dois confirmarem o aluguel na conversa.</p>)}
     </form>
   );
 }

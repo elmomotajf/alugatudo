@@ -21,14 +21,25 @@ test("estimativa, conversa entre as duas partes, telefone e favorito", async ({ 
   await criarConta(page, "Rafa Cliente");
   await page.goto(`/anuncio/${id}`);
   await page.getByRole("button", { name: `Favoritar ${title}` }).click();
-  await expect(page.getByText("aparece depois que você enviar a mensagem")).toBeVisible();
+  await expect(page.getByText("aparece quando os dois confirmarem o aluguel")).toBeVisible();
   expect((await page.request.get(`/api/listings/${id}/phone`)).status()).toBe(403);
   await page.getByLabel("Mensagem").fill("Oi, a furadeira está livre sábado?");
   await page.getByRole("button", { name: "Enviar mensagem" }).click();
   await expect(page).toHaveURL(/\/conversas\/\d+/);
   await expect(page.getByRole("log")).toContainText("livre sábado");
 
-  // Começou a negociação: o WhatsApp aparece na conversa e no anúncio.
+  // Mensagem ou proposta de um lado só não liberam o WhatsApp.
+  const telefone = async () => (await page.request.get(`/api/listings/${id}/phone`)).status();
+  await expect(page.getByText("aparece quando os dois confirmarem o aluguel")).toBeVisible();
+  expect(await telefone()).toBe(403);
+  await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  await expect(page.getByText("Esperando Dona Oficina confirmar")).toBeVisible();
+  expect(await telefone()).toBe(403);
+  await paginaDono.goto("/conversas");
+  await paginaDono.getByRole("link", { name: /Rafa Cliente/ }).click();
+  await paginaDono.getByRole("button", { name: "Sim, confirmar" }).click();
+
+  // Os dois confirmaram: aparece na conversa e no anúncio, e continua valendo se o dono pausar o anúncio.
   await page.getByRole("button", { name: "Ver WhatsApp do anunciante" }).click();
   await expect(page.getByRole("link", { name: "(69) 99999-0000" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Abrir WhatsApp" })).toHaveAttribute("href", /wa\.me\/5569999990000/);
@@ -36,9 +47,11 @@ test("estimativa, conversa entre as duas partes, telefone e favorito", async ({ 
   await page.getByRole("link", { name: title }).last().click();
   await expect(page.getByRole("button", { name: "Ver WhatsApp do anunciante" })).toBeVisible();
   await page.goto(conversa);
+  const pausar = (status: string) => paginaDono.request.patch(`/api/listings/${id}/status`, { data: { status } });
+  await pausar("paused");
+  expect(await telefone()).toBe(200);
+  await pausar("active");
 
-  await paginaDono.goto("/conversas");
-  await paginaDono.getByRole("link", { name: /Rafa Cliente/ }).click();
   await expect(paginaDono.getByRole("button", { name: /WhatsApp/ })).toHaveCount(0);
   await paginaDono.getByRole("textbox", { name: "Mensagem" }).fill("Está sim!");
   await paginaDono.getByRole("textbox", { name: "Mensagem" }).press("Enter");

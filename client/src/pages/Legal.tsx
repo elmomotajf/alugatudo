@@ -124,7 +124,7 @@ export const Privacy = () => (
     <S title="4. Quem vê os seus dados">
       <List items={[
         <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta. No seu perfil, vê também a foto, o texto sobre você, os anúncios ativos, os selos e as avaliações, com o nome de quem avaliou.</>,
-        <><strong>Quem já mandou mensagem</strong> sobre o seu anúncio pode ver o telefone informado nele. Se preferir, deixe em branco e atenda só pelo chat.</>,
+        <><strong>Quem confirmou o aluguel com você</strong>, na conversa sobre o anúncio, pode ver o telefone informado nele. Antes de os dois confirmarem, ninguém vê. Se preferir, deixe em branco e atenda só pelo chat.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio, salvo a moderação no caso abaixo. O CPF aparece mascarado até para você.</>,
         <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado e, se você pedir o selo de identidade, vê as fotos enviadas e o número do seu CPF ou CNPJ. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
         <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos dos anúncios, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,

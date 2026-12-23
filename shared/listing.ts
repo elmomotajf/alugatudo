@@ -109,8 +109,8 @@ export type ListingCard = {
 };
 export type ListingDetail = ListingCard & {
   description: string; attrs: Attrs; deposit: number | null; hasPhone: boolean;
-  /** Quem está vendo já mandou mensagem sobre este anúncio. */
-  talking: boolean;
+  /** Quem está vendo e o anunciante já confirmaram o aluguel. */
+  dealt: boolean;
   photos: Photo[]; owner: Person; mine: boolean;
   /** Só vêm preenchidos para o próprio anunciante. */
   cep: string | null; phone: string | null;
@@ -128,7 +128,7 @@ export type City = { id: number; name: string; regionId: string };
 export type Neighborhood = { name: string; city: City; count: number };
 export type ConversationSummary = {
   id: number; listingId: number; listingTitle: string; thumb: string | null; category: string;
-  other: Person; deal: "none" | "mine" | "theirs" | "done"; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. */ hasPhone: boolean; lastMessage: string; lastAt: string; unread: number;
+  other: Person; deal: "none" | "mine" | "theirs" | "done"; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. Só é liberado com `deal` em "done". */ hasPhone: boolean; lastMessage: string; lastAt: string; unread: number;
 };
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 

@@ -4,10 +4,10 @@ import { Phone } from "lucide-react";
 import { Alert, formatPhone } from "@/components/ui";
 import { api } from "@/lib/api";
 
-/** WhatsApp do anunciante. O servidor só entrega a quem já mandou mensagem sobre este anúncio. */
+/** WhatsApp do anunciante. O servidor só entrega depois que os dois confirmam o aluguel. */
 export function PhoneReveal({ listing, className = "" }: { listing: { id: number; title: string }; className?: string }) {
   const phone = useMutation({ mutationFn: () => api<{ phone: string }>(`/listings/${listing.id}/phone`).then(r => r.phone) });
-  const text = `Olá! Conversamos no AlugaTudo sobre este anúncio:\n${location.origin}${listingPath(listing)}`;
+  const text = `Olá! Fechamos no AlugaTudo o aluguel deste anúncio:\n${location.origin}${listingPath(listing)}`;
   return <div className={className}>
     {phone.data ? (
       <div className="grid grid-cols-2 gap-2">
