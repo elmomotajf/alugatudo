@@ -125,7 +125,7 @@ export const Privacy = () => (
       ]} />
       <p>Não vendemos dados pessoais.</p>
     </S>
-    <S title="5. Transferência internacional"><p>Prestadores como a Cloudflare e a Resend podem guardar dados fora do Brasil. Nesses casos, seguimos as regras da LGPD para transferência internacional (art. 33).</p></S>
+    <S title="5. Transferência internacional"><p>O banco de dados e o servidor ficam nos Estados Unidos. A Cloudflare e a Resend também podem guardar dados fora do Brasil. Nesses casos, seguimos as regras da LGPD para transferência internacional (art. 33).</p></S>
     <S title="6. Por quanto tempo guardamos">
       <Table head={["Dados", "Prazo"]} rows={[
         ["Conta e documento", "Enquanto a conta existir"],

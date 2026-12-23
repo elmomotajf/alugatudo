@@ -3,7 +3,7 @@
   "framework": null,
   "buildCommand": "pnpm build:vercel",
   "outputDirectory": "dist/client",
-  "regions": ["gru1"],
+  "regions": ["pdx1"],
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
   "headers": [
     {

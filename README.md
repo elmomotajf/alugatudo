@@ -32,7 +32,8 @@ O preparo **apaga** o banco de teste e recusa qualquer banco cujo nome não term
 **Vercel** (`vercel.json` já configura tudo): em Settings > Environment Variables, crie `DATABASE_URL`, `RESEND_API_KEY`, `MAIL_FROM` e as
 `R2_*`, e publique de novo. O build aplica as migrations no banco de produção e para se faltar variável, dizendo quais.
 `APP_ORIGIN` só é preciso com domínio próprio. No Supabase, use a URL do
-*Transaction pooler* (porta 6543), de preferência com o projeto em São Paulo, onde a função roda (`gru1`).
+*Transaction pooler* (porta 6543), e mantenha `regions` do `vercel.json` na região do banco: hoje `pdx1`,
+para o Supabase em `us-west-2` (Oregon). Com o banco em São Paulo, troque para `gru1`.
 A limpeza do que vence roda de carona nas visitas; não há cron.
 
 **Outro servidor:** `pnpm build && pnpm db:migrate && NODE_ENV=production pnpm start`. É um servidor só: API e site na mesma porta.
