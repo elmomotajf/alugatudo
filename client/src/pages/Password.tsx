@@ -1,3 +1,4 @@
+import { PASSWORD_HINT } from "@shared/account";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -51,7 +52,7 @@ export function NewPassword() {
         <Link to="/entrar" className="btn-primary mt-6">Entrar com a nova senha</Link>
       </div> : !token ? <><p className="mt-4">Este link está incompleto. Abra o do e-mail de novo ou peça outro.</p>{again}</> : <>
         <form className="mt-8 space-y-5" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
-          <Field id="password" label="Nova senha" error={errors.password} hint="Pelo menos 8 caracteres.">
+          <Field id="password" label="Nova senha" error={errors.password} hint={PASSWORD_HINT}>
             <input id="password" type="password" autoComplete="new-password" required className="input" value={password} onChange={e => setPassword(e.target.value)} {...invalid("password", errors.password)} /></Field>
           {save.isError && <Alert>{save.error.message}</Alert>}
           <button className="btn-primary w-full" disabled={save.isPending}>Salvar nova senha</button>

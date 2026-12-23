@@ -128,7 +128,7 @@ test("a foto publicada perde o GPS e é reduzida", async ({ page }) => {
   expect(saved.exif).toBeUndefined();
 
   const falso = await page.request.post("/api/uploads", { data: Buffer.from("<script>"), headers: { "Content-Type": "image/png" } });
-  expect(falso.status()).toBe(422);
+  expect(falso.status()).toBe(415);
 });
 
 test("CEP preenche cidade e bairro", async ({ page }) => {

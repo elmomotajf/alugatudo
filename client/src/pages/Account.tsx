@@ -1,3 +1,4 @@
+import { PASSWORD_HINT } from "@shared/account";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert } from "lucide-react";
@@ -8,6 +9,27 @@ import { Alert, Field, formatPhone, invalid, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useRequiredUser, useTitle } from "@/lib/session";
 
+function Security({ email }: { email: string }) {
+  const [current, setCurrent] = useState(""), [password, setPassword] = useState("");
+  const save = useMutation({
+    mutationFn: () => api("/auth/password", "POST", { current, password }),
+    onSuccess: () => { setCurrent(""); setPassword(""); },
+  });
+  const errors = save.error instanceof ApiError ? save.error.fields : {};
+  return (
+    <form className="mt-12 space-y-5" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+      <h2 className="text-xl font-semibold">Trocar a senha</h2>
+      {/* Diz ao gerenciador de senhas de qual conta é a senha nova. */}
+      <input type="email" autoComplete="username" value={email} readOnly hidden />
+      <Field id="current" label="Senha atual" error={errors.current}><input id="current" type="password" autoComplete="current-password" required className="input" value={current} onChange={e => setCurrent(e.target.value)} {...invalid("current", errors.current)} /></Field>
+      <Field id="password" label="Nova senha" error={errors.password} hint={PASSWORD_HINT}><input id="password" type="password" autoComplete="new-password" required className="input" value={password} onChange={e => setPassword(e.target.value)} {...invalid("password", errors.password)} /></Field>
+      {save.isError && <Alert>{save.error.message}</Alert>}
+      <div className="flex flex-wrap items-center gap-4"><button className="btn-primary" disabled={save.isPending}>Trocar senha</button><span role="status" className="text-sky">{save.isSuccess && "Senha trocada. Os outros aparelhos foram desconectados."}</span></div>
+      <p><Link to="/recuperar-senha" className="link inline-flex min-h-11 items-center">Não lembro a senha atual</Link></p>
+    </form>
+  );
+}
+
 function Profile({ user }: { user: SessionUser }) {
   const client = useQueryClient(), navigate = useNavigate();
   const [name, setName] = useState(user.name), [phone, setPhone] = useState(formatPhone(user.phone ?? ""));
@@ -16,7 +38,7 @@ function Profile({ user }: { user: SessionUser }) {
     onSuccess: r => { client.setQueryData(["me"], r.user); },
   });
   const logout = useMutation({
-    mutationFn: () => api("/auth/logout", "POST"),
+    mutationFn: (path: "/auth/logout" | "/auth/logout-all") => api(path, "POST"),
     onSuccess: () => { navigate("/"); client.clear(); client.setQueryData(["me"], null); },
   });
   const errors = save.error instanceof ApiError ? save.error.fields : {};
@@ -41,8 +63,12 @@ function Profile({ user }: { user: SessionUser }) {
       {save.isError && <Alert>{save.error.message}</Alert>}
       <div className="flex items-center gap-4"><button className="btn-primary" disabled={save.isPending}>Salvar dados</button><span role="status" className="text-sky">{save.isSuccess && "Dados salvos"}</span></div>
     </form>
-    <p className="mt-6"><Link to="/recuperar-senha" className="link inline-flex min-h-11 items-center">Trocar a senha por e-mail</Link></p>
-    <button type="button" className="btn-ghost mt-8" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut className="size-5" aria-hidden />Sair da conta</button>
+    <Security email={user.email} />
+    {logout.isError && <div className="mt-8"><Alert>{logout.error.message}</Alert></div>}
+    <div className="mt-8 flex flex-wrap gap-3">
+      <button type="button" className="btn-ghost" disabled={logout.isPending} onClick={() => logout.mutate("/auth/logout")}><LogOut className="size-5" aria-hidden />Sair da conta</button>
+      <button type="button" className="btn-ghost" disabled={logout.isPending} onClick={() => logout.mutate("/auth/logout-all")}>Sair de todos os aparelhos</button>
+    </div>
   </>;
 }
 

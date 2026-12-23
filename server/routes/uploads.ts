@@ -6,6 +6,8 @@ import { background } from "../background";
 import { config } from "../config";
 import { one, pool, rows } from "../db";
 import { HttpError } from "../http";
+import { isPhoto } from "../image-type";
+import { limitByUser } from "../rate-limit";
 import { drainPhotoQueue } from "../photo-queue";
 import { deleteImages, publicUrl, putImage } from "../storage";
 
@@ -15,7 +17,8 @@ const MAX_DRAFTS = 20;
 const WEBP = { quality: 80, smartSubsample: true };
 
 // A sessão é conferida antes de ler o corpo: visitante anônimo não ocupa memória com 12 MB.
-uploadsRouter.post("/", async (req, _res, next) => {
+const uploadLimiter = limitByUser("fotos", 60, 150, "Muitas fotos em pouco tempo. Tente de novo em uma hora.");
+uploadsRouter.post("/", uploadLimiter, async (req, _res, next) => {
   await requireVerified(req);
   if (!config.photos) throw new HttpError(503, "O envio de fotos ainda não está ligado.");
   next();
@@ -23,7 +26,7 @@ uploadsRouter.post("/", async (req, _res, next) => {
   express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "12mb" }),
   async (req, res) => {
     const userId = await requireVerified(req);
-    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, "Envie uma foto JPG, PNG ou WebP.");
+    if (!Buffer.isBuffer(req.body) || !isPhoto(req.body)) throw new HttpError(415, "Envie uma foto JPG, PNG ou WebP.");
     const drafts = await one<{ n: number }>("SELECT count(*)::int AS n FROM images WHERE user_id = $1 AND listing_id IS NULL", [userId]);
     if (drafts!.n >= MAX_DRAFTS) throw new HttpError(429, "Você tem muitas fotos sem anúncio. Publique o anúncio ou tente amanhã.");
 

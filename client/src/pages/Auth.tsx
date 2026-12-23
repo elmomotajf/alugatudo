@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, type AccountType, type RegisterInput } from "@shared/account";
+import { ACCOUNT_TYPES, PASSWORD_HINT, type AccountType, type RegisterInput } from "@shared/account";
 import { formatCnpj, formatCpf } from "@shared/document";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +59,7 @@ export function Auth() {
           </>}
         </>}
         {input("email", "E-mail", { type: "email", autoComplete: "email" })}
-        {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? "Pelo menos 8 caracteres." : undefined })}
+        {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? PASSWORD_HINT : undefined })}
         {creating && <div>
           <label className="flex cursor-pointer items-start gap-3 py-1">
             <input type="checkbox" required checked={terms} onChange={e => setTerms(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand" {...invalid("terms", errors.terms)} />
