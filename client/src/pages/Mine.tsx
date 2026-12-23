@@ -1,4 +1,4 @@
-import { listingPath, type ListingCard as Card } from "@shared/listing";
+import { brDate, listingPath, type ListingCard as Card } from "@shared/listing";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, PackagePlus } from "lucide-react";
 import { useState } from "react";
@@ -31,8 +31,9 @@ function MyRow({ l }: { l: Card }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <Link to={`${listingPath(l)}/editar`} className="btn-ghost">Editar</Link>
             {l.status !== "removed" && <button type="button" className="btn-ghost" disabled={status.isPending} onClick={() => status.mutate()}>{l.status === "active" ? "Pausar" : "Reativar"}</button>}
-            <button type="button" className="btn-ghost text-danger" onClick={() => setConfirm(true)}>Excluir</button>
+            {!l.rentedUntil && <button type="button" className="btn-ghost text-danger" onClick={() => setConfirm(true)}>Excluir</button>}
           </div>
+          {l.rentedUntil && <p className="mt-2 text-sm text-muted">Alugado até {brDate(l.rentedUntil)}. Só pode ser excluído depois disso. Para tirar do ar, use Pausar.</p>}
         </div>
       </div>
       {error && <Alert>{error.message}</Alert>}

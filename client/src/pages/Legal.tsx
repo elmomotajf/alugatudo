@@ -60,6 +60,7 @@ export const Terms = () => (
     <S title="4. Regras para anunciar">
       <p>Publicar é grátis. O anunciante garante que:</p>
       <List items={["é dono do item ou tem autorização para alugá-lo;", "a descrição, as fotos e os preços são verdadeiros e estão atualizados;", "informa defeitos, restrições de uso, caução e outras cobranças;", "o item está em condições seguras e com documentos, licenças e seguros que a lei exigir;", "cumpre as obrigações fiscais e, quando for empresa ou fornecedor habitual, o Código de Defesa do Consumidor."]} />
+      <p>Você pode editar o anúncio quando quiser, mas toda alteração fica registrada, com data e o que havia antes, e quem vê o anúncio pode consultar. É proibido usar a edição para enganar quem já se interessou. Depois que as duas partes confirmam o negócio na conversa, o anúncio pode ser pausado, mas só pode ser excluído depois da data de devolução combinada.</p>
       <p>Aluguel de imóvel segue também a Lei do Inquilinato (Lei nº 8.245/1991), quando ela se aplicar.</p>
     </S>
     <S title="5. O que é proibido">
@@ -109,9 +110,10 @@ export const Privacy = () => (
         ["Cadastro e acesso", "Nome, e-mail, telefone (opcional), senha, guardada só como código irreversível, e a data e a versão dos termos que você aceitou", "Criar sua conta, confirmar que o e-mail é seu e controlar o acesso", "Execução de contrato (art. 7º, V)"],
         ["CPF ou CNPJ", "CPF da pessoa física; CNPJ, razão social e nome fantasia da empresa", "Limitar a uma conta por documento e desestimular fraudes. Conferimos os dígitos, mas não consultamos a Receita Federal", "Execução de contrato (art. 7º, V) e legítimo interesse (art. 7º, IX)"],
         ["Anúncios", "Título, descrição, fotos, preços, características, cidade, bairro, CEP e telefone de contato", "Publicar o anúncio e mostrá-lo nas buscas. Removemos das fotos os dados ocultos, como a localização do GPS", "Execução de contrato (art. 7º, V)"],
+        ["Alterações nos anúncios", "O que mudou, como era antes e quando: textos, preços, lugar e a quantidade de fotos, além de pausas e da exclusão", "Impedir que alguém publique uma coisa e troque por outra para enganar", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
         ["Perfil", "Foto e texto sobre você, se quiser colocar", "Mostrar quem você é às outras pessoas", "Execução de contrato (art. 7º, V)"],
         ["Confirmação de identidade (opcional)", "Foto do documento, foto sua com ele, a data da autorização e o resultado", "Conferir que a conta é sua e mostrar o selo no perfil. A conferência é feita por uma pessoa, sem reconhecimento facial", "Consentimento (art. 7º, I)"],
-        ["Negócios e avaliações", "A confirmação do negócio pelos dois lados, a nota, o comentário, o título do anúncio e a data", "Ajudar outras pessoas a escolher com quem negociar", "Legítimo interesse (art. 7º, IX)"],
+        ["Negócios e avaliações", "A confirmação do negócio pelos dois lados, o período do aluguel, a nota, o comentário, o título do anúncio e a data", "Ajudar outras pessoas a escolher com quem negociar", "Legítimo interesse (art. 7º, IX)"],
         ["Conversas e favoritos", "Mensagens, data, hora, leitura e anúncios que você salvou", "Permitir a conversa entre as partes e guardar sua lista", "Execução de contrato (art. 7º, V)"],
         ["Navegação", "Endereço IP e, com sua conta aberta, o identificador da sessão", "Manter você conectado e limitar tentativas repetidas e robôs", "Legítimo interesse (art. 7º, IX)"],
         ["Registros de acesso", "Endereço IP, porta de origem, data, hora, conta e ação feita (por exemplo, entrar ou publicar), sem o conteúdo", "Segurança, apuração de abusos e resposta a ordens judiciais, no prazo de 6 meses do Marco Civil da Internet (Lei nº 12.965/2014, art. 15)", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
@@ -125,6 +127,7 @@ export const Privacy = () => (
       <List items={[
         <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta. No seu perfil, vê também a foto, o texto sobre você, os anúncios ativos, os selos e as avaliações, com o nome de quem avaliou.</>,
         <><strong>Quem já mandou mensagem</strong> sobre o seu anúncio pode ver o telefone informado nele. Se preferir, deixe em branco e atenda só pelo chat.</>,
+        <><strong>As alterações do anúncio</strong> ficam visíveis nele, com data e valor anterior. O texto anterior da descrição aparece só para quem já mandou mensagem. Mudanças de telefone e CEP só a moderação vê.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio, salvo a moderação no caso abaixo. O CPF aparece mascarado até para você.</>,
         <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado e, se você pedir o selo de identidade, vê as fotos enviadas e o número do seu CPF ou CNPJ. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
         <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos dos anúncios, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,
@@ -137,7 +140,8 @@ export const Privacy = () => (
     <S title="6. Por quanto tempo guardamos">
       <Table head={["Dados", "Prazo"]} rows={[
         ["Conta e documento", "Enquanto a conta existir"],
-        ["Anúncio, fotos e conversas sobre ele", "Até você excluir o anúncio. A exclusão apaga também as conversas ligadas a ele"],
+        ["Anúncio, fotos e conversas sobre ele", "Até você excluir o anúncio. A exclusão apaga também as conversas ligadas a ele. Durante um aluguel confirmado pelos dois, o anúncio não pode ser excluído, só pausado, para preservar as provas"],
+        ["Histórico de alterações do anúncio", "Enquanto o anúncio existir e por mais 1 ano depois da exclusão, quando só a moderação vê"],
         ["Fotos enviadas e não publicadas", "Cerca de 1 dia"],
         ["Foto e texto do perfil", "Até você trocar ou remover. Uma cópia da foto pode ficar até 1 dia na memória dos navegadores"],
         ["Fotos do documento e do rosto", "Apagadas assim que a análise termina ou quando você desiste. Sem análise, somem em cerca de 30 dias"],

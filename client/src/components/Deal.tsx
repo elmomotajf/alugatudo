@@ -1,4 +1,4 @@
-import type { ConversationSummary } from "@shared/listing";
+import { brDate, type ConversationSummary } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Handshake, Star } from "lucide-react";
 import { useState } from "react";
@@ -32,11 +32,30 @@ function ReviewForm({ c, onDone }: { c: ConversationSummary; onDone: () => Promi
   );
 }
 
+function PeriodForm({ c, onDone }: { c: ConversationSummary; onDone: () => Promise<unknown> }) {
+  const [from, setFrom] = useState(""), [to, setTo] = useState("");
+  const send = useMutation({ mutationFn: () => api(`/conversations/${c.id}/deal`, "POST", { from, to }), onSuccess: onDone });
+  const errors = send.error instanceof ApiError ? send.error.fields : {};
+  return (
+    <form className="space-y-5 p-5" onSubmit={e => { e.preventDefault(); send.mutate(); }}>
+      <p>Informe o período combinado. {c.other.name} vai conferir e confirmar.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="de" label="Retirada" error={errors.from}><input id="de" type="date" required className="input" value={from} onChange={e => setFrom(e.target.value)} {...invalid("de", errors.from)} /></Field>
+        <Field id="ate" label="Devolução" error={errors.to}><input id="ate" type="date" required min={from || undefined} className="input" value={to} onChange={e => setTo(e.target.value)} {...invalid("ate", errors.to)} /></Field>
+      </div>
+      <p className="text-sm text-muted">Depois que os dois confirmarem, o anúncio não pode ser excluído até a data da devolução.</p>
+      {send.isError && <Alert>{send.error.message}</Alert>}
+      <button className="btn-primary w-full" disabled={send.isPending}>Enviar para confirmar</button>
+    </form>
+  );
+}
+
 /** Os dois confirmam que fecharam negócio; depois disso, cada um avalia o outro. */
 export function Deal({ c }: { c: ConversationSummary }) {
-  const client = useQueryClient(), [open, setOpen] = useState(false);
+  const client = useQueryClient(), [open, setOpen] = useState(false), [dates, setDates] = useState(false);
+  const period = c.rentFrom && c.rentTo ? `, de ${brDate(c.rentFrom)} a ${brDate(c.rentTo)}` : "";
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["conversation"] }), client.invalidateQueries({ queryKey: ["profile"] }), client.invalidateQueries({ queryKey: ["listing"] })]);
-  const deal = useMutation({ mutationFn: (method: "POST" | "DELETE") => api(`/conversations/${c.id}/deal`, method), onSettled: refresh });
+  const deal = useMutation({ mutationFn: (method: "POST" | "DELETE") => api(`/conversations/${c.id}/deal`, method, method === "POST" ? { from: c.rentFrom, to: c.rentTo } : undefined), onSettled: refresh });
   const act = (method: "POST" | "DELETE", label: string, main = false) =>
     <button type="button" className={`${main ? "btn-primary" : "btn-ghost"} px-3 text-sm`} disabled={deal.isPending} onClick={() => deal.mutate(method)}>{label}</button>;
   return (
@@ -44,15 +63,16 @@ export function Deal({ c }: { c: ConversationSummary }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
         <span className="flex min-w-0 flex-1 basis-44 items-center gap-2" role="status">
           {c.deal === "done" ? <CircleCheck className="size-5 shrink-0 text-sky" aria-hidden /> : <Handshake className="size-5 shrink-0 text-sky" aria-hidden />}
-          {c.deal === "none" ? "Combinaram o aluguel?" : c.deal === "mine" ? `Esperando ${c.other.name} confirmar o negócio.` : c.deal === "theirs" ? `${c.other.name} disse que vocês fecharam negócio. É isso mesmo?`
-            : c.reviewed ? "Negócio confirmado. Você já avaliou." : "Negócio confirmado pelos dois."}
+          {c.deal === "none" ? "Combinaram o aluguel?" : c.deal === "mine" ? `Esperando ${c.other.name} confirmar o negócio${period}.` : c.deal === "theirs" ? `${c.other.name} disse que vocês fecharam negócio${period}. É isso mesmo?`
+            : c.reviewed ? `Negócio confirmado${period}. Você já avaliou.` : `Negócio confirmado pelos dois${period}.`}
         </span>
-        {c.deal === "none" && act("POST", "Fechamos negócio")}
+        {c.deal === "none" && <button type="button" className="btn-ghost px-3 text-sm" onClick={() => setDates(true)}>Fechamos negócio</button>}
         {c.deal === "mine" && act("DELETE", "Cancelar")}
         {c.deal === "theirs" && <>{act("DELETE", "Ainda não")}{act("POST", "Sim, confirmar", true)}</>}
         {c.deal === "done" && !c.reviewed && <button type="button" className="btn-primary px-3 text-sm" onClick={() => setOpen(true)}><Star className="size-4" aria-hidden />Avaliar</button>}
       </div>
       {deal.isError && <div className="mt-2"><Alert>{deal.error.message}</Alert></div>}
+      {dates && <Modal title="Período do aluguel" onClose={() => setDates(false)}><PeriodForm c={c} onDone={() => { setDates(false); return refresh(); }} /></Modal>}
       {open && <Modal title="Avaliar" onClose={() => setOpen(false)}><ReviewForm c={c} onDone={() => { setOpen(false); return refresh(); }} /></Modal>}
     </div>
   );

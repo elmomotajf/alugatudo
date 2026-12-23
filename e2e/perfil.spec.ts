@@ -124,17 +124,26 @@ test("os dois confirmam o negócio, se avaliam, e a moderação remove avaliaç�
   const avaliar = (p: typeof page, rating = 5) => p.request.post(`/api/conversations/${cid}/review`, { data: { rating, comment: "" } });
 
   await page.goto(`/conversas/${cid}`);
+  const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10), br = (d: string) => d.split("-").reverse().join("/");
+  const periodo = { from: dia(2), to: dia(5) };
   await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  await page.getByLabel("Retirada").fill(periodo.from);
+  await page.getByLabel("Devolução").fill(periodo.to);
+  await page.getByRole("button", { name: "Enviar para confirmar" }).click();
   await expect(page.getByText("Esperando Dono Avaliado confirmar")).toBeVisible();
   // Um lado só não abre a avaliação, nem repetindo; quem está fora da conversa não mexe em nada.
-  expect((await page.request.post(`/api/conversations/${cid}/deal`)).ok()).toBe(true);
+  expect((await page.request.post(`/api/conversations/${cid}/deal`, { data: periodo })).ok()).toBe(true);
   expect((await avaliar(page)).status()).toBe(409);
   expect((await avaliar(mod.page)).status()).toBe(404);
-  expect((await mod.page.request.post(`/api/conversations/${cid}/deal`)).status()).toBe(409);
+  expect((await mod.page.request.post(`/api/conversations/${cid}/deal`, { data: periodo })).status()).toBe(404);
+  // O outro lado só confirma as datas que viu, e datas trocadas não valem.
+  expect((await dono.page.request.post(`/api/conversations/${cid}/deal`, { data: { ...periodo, to: dia(2) } })).status()).toBe(409);
+  expect((await page.request.post(`/api/conversations/${cid}/deal`, { data: { from: dia(5), to: dia(2) } })).status()).toBe(400);
 
   await dono.page.goto(`/conversas/${cid}`);
+  await expect(dono.page.getByText(`fecharam negócio, de ${br(periodo.from)} a ${br(periodo.to)}`)).toBeVisible();
   await dono.page.getByRole("button", { name: "Sim, confirmar" }).click();
-  await expect(dono.page.getByText("Negócio confirmado pelos dois.")).toBeVisible();
+  await expect(dono.page.getByText("Negócio confirmado pelos dois")).toBeVisible();
   expect(await semSobra(dono.page)).toBeLessThanOrEqual(0);
 
   await page.getByRole("button", { name: "Avaliar" }).click();
@@ -147,6 +156,13 @@ test("os dois confirmam o negócio, se avaliam, e a moderação remove avaliaç�
   expect((await avaliar(dono.page, 1)).status()).toBe(201);
 
   // Excluir o anúncio não apaga a nota.
+  // Durante o aluguel, o anúncio não pode ser excluído, só pausado. Passada a devolução, pode.
+  expect((await dono.page.request.delete(`/api/listings/${id}`)).status()).toBe(409);
+  await dono.page.goto("/meus-anuncios");
+  await expect(dono.page.getByText(`Alugado até ${br(periodo.to)}`)).toBeVisible();
+  await expect(dono.page.getByRole("button", { name: "Excluir" })).toHaveCount(0);
+  expect((await dono.page.request.patch(`/api/listings/${id}/status`, { data: { status: "paused" } })).ok()).toBe(true);
+  await sql("UPDATE conversations SET rent_from = current_date - 9, rent_to = current_date - 3 WHERE id = $1", [cid]);
   expect((await dono.page.request.delete(`/api/listings/${id}`)).ok()).toBe(true);
   await page.goto(`/perfil/${dono.id}`);
   await expect(page.getByRole("banner").or(page.locator("main")).getByText("4,0")).toBeVisible();

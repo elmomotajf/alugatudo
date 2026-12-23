@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { MailCheck } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { ListingCard, when } from "@/components/ListingCard";
-import { Avatar, monthYear, profilePath, Rating, Stars, Verified } from "@/components/Person";
+import { AvatarZoom, monthYear, profilePath, Rating, Stars, Verified } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
 import { Alert, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -37,7 +37,7 @@ export function Profile() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <Avatar name={p.name} photo={p.photo} className="size-28 text-5xl" />
+        <AvatarZoom name={p.name} photo={p.photo} className="size-28 text-5xl" />
         <div className="min-w-0 flex-1 space-y-1.5">
           <h1 className="break-words text-3xl font-semibold">{p.name}</h1>
           <p><Rating p={p} /></p>

@@ -1,6 +1,6 @@
 import { Picture } from "../components/Picture";
 import { categoryById, subcategoryById } from "@shared/categories";
-import { brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, type ListingDetail } from "@shared/listing";
+import { brDate, brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, type ListingDetail } from "@shared/listing";
 import { regionById, regionsOf, stateName } from "@shared/regions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, PackageX, Pencil, Phone, Share2, ShieldCheck, Truck } from "lucide-react";
@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { FavoriteButton, Thumb, when } from "@/components/ListingCard";
 import { PersonPanel } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
+import { HistoryButton } from "@/components/ListingHistory";
 import { PhoneReveal } from "@/components/PhoneReveal";
 import { Alert, Empty, Field, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -43,7 +44,6 @@ function Gallery({ l }: { l: ListingDetail }) {
 }
 
 const isoToday = () => new Date().toLocaleDateString("en-CA");
-const br = (iso: string) => iso.split("-").reverse().join("/");
 
 function Contact({ l }: { l: ListingDetail }) {
   const { user } = useSession();
@@ -53,7 +53,7 @@ function Contact({ l }: { l: ListingDetail }) {
   const days = from && to ? Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)) : 0;
   const valid = Boolean(days && to >= from);
   const total = valid ? estimate(l, days) : null;
-  const text = custom ?? (valid ? `Olá! Tenho interesse em alugar de ${br(from)} a ${br(to)}. Está disponível?` : "Olá! Tenho interesse em alugar. Está disponível?");
+  const text = custom ?? (valid ? `Olá! Tenho interesse em alugar de ${brDate(from)} a ${brDate(to)}. Está disponível?` : "Olá! Tenho interesse em alugar. Está disponível?");
 
   const send = useMutation({
     mutationFn: () => api<{ id: number }>("/conversations", "POST", { listingId: l.id, body: text }),
@@ -128,6 +128,7 @@ export function ListingPage() {
               <h1 className="break-words text-3xl font-semibold leading-tight">{l.title}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-muted"><MapPin className="size-4 shrink-0" aria-hidden />{l.neighborhood}{l.zone && `, ${l.zone}`}, {l.city}, {l.uf.toUpperCase()}</p>
               <p className="mt-1 text-sm text-muted">Publicado: {when(l.createdAt)}</p>
+              {l.editedAt && <p className="text-sm text-muted">Editado: {when(l.editedAt)}. <HistoryButton path={`/listings/${l.id}/history`} label="Ver o que mudou" title="Alterações no anúncio" className="link py-1" /></p>}
             </div>
             <div className="flex gap-2"><ShareButton title={l.title} />{!l.mine && <FavoriteButton listing={l} className="border border-line" />}</div>
           </div>
