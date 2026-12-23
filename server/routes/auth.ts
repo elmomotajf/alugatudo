@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
-import { displayName, newPassword, personName, registerInput } from "../../shared/account";
+import { newPassword, registerInput } from "../../shared/account";
 import { company, POLICIES_VERSION } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
@@ -236,16 +236,8 @@ authRouter.post("/logout", async (req, res) => {
 
 authRouter.patch("/me", async (req, res) => {
   const id = await requireUser(req);
-  const body = parse(z.object({ name: displayName, phone, bio: bioSchema }), req.body);
-  await tx(async db => {
-    // O selo garante o nome que foi conferido: outro nome precisa de outra conferência.
-    const before = await one<{ name: string; type: string }>("SELECT name, account_type AS type FROM users WHERE id = $1 FOR UPDATE", [id], db);
-    const name = before!.type === "pf" ? personName(body.name) : body.name;
-    if (before!.name.toLowerCase() !== name.toLowerCase()) {
-      await db.query("UPDATE users SET identity_verified_at = NULL WHERE id = $1", [id]);
-      await db.query("DELETE FROM identity_checks WHERE user_id = $1", [id]);
-    }
-    await db.query("UPDATE users SET name = $2, phone = $3, bio = $4 WHERE id = $1", [id, name, body.phone, body.bio]);
-  });
+  const body = parse(z.object({ phone, bio: bioSchema }), req.body);
+  // O nome não muda por aqui: é o que a outra pessoa viu ao negociar e o que o selo de identidade conferiu.
+  await pool.query("UPDATE users SET phone = $2, bio = $3 WHERE id = $1", [id, body.phone, body.bio]);
   res.json({ user: await loadUser(id) });
 });

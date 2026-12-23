@@ -16,6 +16,7 @@ const limiter = limitByUser("chat", 1, 30, "Muitas mensagens seguidas. Espere um
 const SUMMARY = `
   SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, ${personJson("o")} AS person,
     CASE WHEN c.deal_at IS NOT NULL THEN 'done' WHEN c.deal_by IS NULL THEN 'none' WHEN c.deal_by = $1 THEN 'mine' ELSE 'theirs' END AS deal,
+    c.renter_id = $1 AND l.status = 'active' AND l.phone IS NOT NULL AS "hasPhone",
     EXISTS (SELECT 1 FROM reviews v WHERE v.conversation_id = c.id AND v.author_id = $1) AS reviewed,
     m.body AS "lastMessage", m.created_at AS "lastAt",
     (SELECT thumb_key FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS thumb,

@@ -1,3 +1,4 @@
+import { contactProblem, noContact } from "./contact-filter";
 import type { IdentityStatus, Person } from "./profile";
 import { z } from "zod";
 import type { AccountType } from "./account";
@@ -24,8 +25,8 @@ export const phoneSchema = z.string().transform(v => v.replace(/\D/g, ""))
 const fields = z.object({
   category: z.string(),
   subcategory: z.string(),
-  title: z.string().trim().min(5, "Use pelo menos 5 caracteres").max(TITLE_MAX),
-  description: z.string().trim().min(20, "Descreva com pelo menos 20 caracteres").max(DESCRIPTION_MAX),
+  title: z.string().trim().min(5, "Use pelo menos 5 caracteres").max(TITLE_MAX).refine(...noContact),
+  description: z.string().trim().min(20, "Descreva com pelo menos 20 caracteres").max(DESCRIPTION_MAX).refine(...noContact),
   attrs: z.record(z.string(), z.union([z.string().trim().max(80), z.array(z.string().max(80)).max(40)])).default({}),
   quantity: z.number().int("Use um número inteiro").min(1, "Informe ao menos 1").max(100_000),
   priceHour: cents, priceDay: cents, priceWeek: cents, priceMonth: cents,
@@ -35,7 +36,7 @@ const fields = z.object({
   cep: z.string().transform(v => v.replace(/\D/g, "")).refine(v => v === "" || v.length === 8, "CEP incompleto"),
   cityId: z.number({ error: "Escolha a cidade" }).int().positive("Escolha a cidade"),
   zone: z.string().max(40).nullable(),
-  neighborhood: z.string().trim().min(2, "Informe o bairro").max(80),
+  neighborhood: z.string().trim().min(2, "Informe o bairro").max(80).refine(...noContact),
   phone: z.union([z.literal("").transform(() => null), z.null(), phoneSchema]),
   images: z.array(z.uuid()).max(MAX_PHOTOS, `No máximo ${MAX_PHOTOS} fotos`),
 });
@@ -57,6 +58,8 @@ const rules = z.check<z.output<typeof fields>>(payload => {
     if (!value?.length) { if (d.required) issue(["attrs", d.key], "Campo obrigatório"); continue; }
     if (Array.isArray(value) !== (d.type === "multi")) { issue(["attrs", d.key], "Valor inválido"); continue; }
     if (Array.isArray(value)) { if (!value.every(x => d.options!.includes(x))) issue(["attrs", d.key], "Opção inválida"); continue; }
+    const contact = d.type === "text" && contactProblem(value);
+    if (contact) issue(["attrs", d.key], contact);
     if (d.type === "select" && !d.options!.includes(value)) issue(["attrs", d.key], "Opção inválida");
     if (d.type === "number" && !/^\d{1,7}([.,]\d{1,2})?$/.test(value)) issue(["attrs", d.key], "Use apenas números");
   }
@@ -106,6 +109,8 @@ export type ListingCard = {
 };
 export type ListingDetail = ListingCard & {
   description: string; attrs: Attrs; deposit: number | null; hasPhone: boolean;
+  /** Quem está vendo já mandou mensagem sobre este anúncio. */
+  talking: boolean;
   photos: Photo[]; owner: Person; mine: boolean;
   /** Só vêm preenchidos para o próprio anunciante. */
   cep: string | null; phone: string | null;
@@ -123,7 +128,7 @@ export type City = { id: number; name: string; regionId: string };
 export type Neighborhood = { name: string; city: City; count: number };
 export type ConversationSummary = {
   id: number; listingId: number; listingTitle: string; thumb: string | null; category: string;
-  other: Person; deal: "none" | "mine" | "theirs" | "done"; reviewed: boolean; lastMessage: string; lastAt: string; unread: number;
+  other: Person; deal: "none" | "mine" | "theirs" | "done"; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. */ hasPhone: boolean; lastMessage: string; lastAt: string; unread: number;
 };
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 

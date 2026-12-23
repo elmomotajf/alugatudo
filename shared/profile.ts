@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AccountType } from "./account";
+import { noContact } from "./contact-filter";
 
 /** Como uma pessoa aparece para as outras. */
 export type Person = {
@@ -17,10 +18,10 @@ export type IdentityPart = (typeof IDENTITY_PARTS)[number];
 /** O que o moderador vê para comparar com as fotos. */
 export type IdentityRequest = { userId: string; name: string; legalName: string | null; accountType: AccountType; document: string; sentAt: string };
 
-export const bioSchema = z.string().trim().max(500, "Use até 500 caracteres").transform(s => s || null);
+export const bioSchema = z.string().trim().max(500, "Use até 500 caracteres").refine(...noContact).transform(s => s || null);
 export const reviewInput = z.object({
   rating: z.number("Escolha de 1 a 5 estrelas").int().min(1, "Escolha de 1 a 5 estrelas").max(5),
-  comment: z.string().trim().max(500, "Use até 500 caracteres"),
+  comment: z.string().trim().max(500, "Use até 500 caracteres").refine(...noContact),
 });
 export const identityDecision = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve") }),

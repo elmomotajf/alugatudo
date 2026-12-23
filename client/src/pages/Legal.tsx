@@ -124,7 +124,7 @@ export const Privacy = () => (
     <S title="4. Quem vê os seus dados">
       <List items={[
         <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta. No seu perfil, vê também a foto, o texto sobre você, os anúncios ativos, os selos e as avaliações, com o nome de quem avaliou.</>,
-        <><strong>Quem tem conta</strong> e pede para ver o telefone recebe o número informado no anúncio. Se preferir, deixe em branco e atenda só pelo chat.</>,
+        <><strong>Quem já mandou mensagem</strong> sobre o seu anúncio pode ver o telefone informado nele. Se preferir, deixe em branco e atenda só pelo chat.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio, salvo a moderação no caso abaixo. O CPF aparece mascarado até para você.</>,
         <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado e, se você pedir o selo de identidade, vê as fotos enviadas e o número do seu CPF ou CNPJ. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
         <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos dos anúncios, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,
@@ -155,7 +155,7 @@ export const Privacy = () => (
       <p>Pela LGPD (art. 18), você pode pedir:</p>
       <List items={["confirmação de que tratamos seus dados e acesso a eles;", "correção do que estiver incompleto, errado ou desatualizado;", "anonimização, bloqueio ou eliminação do que for desnecessário ou irregular;", "portabilidade para outro fornecedor;",
         "informação sobre com quem compartilhamos;", "eliminação dos dados tratados com o seu consentimento, e a revogação dele, quando esse for o caso."]} />
-      <p>Nome, telefone, foto e texto do perfil você muda em <Link className="link" to="/conta">Conta</Link>, e exclui anúncios em <Link className="link" to="/meus-anuncios">Meus anúncios</Link>. Para excluir a conta ou fazer outro pedido, escreva para {company("privacyEmail")}. Podemos confirmar sua identidade antes de atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+      <p>Telefone, foto e texto do perfil você muda em <Link className="link" to="/conta">Conta</Link>, e exclui anúncios em <Link className="link" to="/meus-anuncios">Meus anúncios</Link>. Para corrigir o nome, excluir a conta ou fazer outro pedido, escreva para {company("privacyEmail")}. Podemos confirmar sua identidade antes de atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
     </S>
     <S title="8. Cookies"><p>Usamos só o necessário para o site funcionar. Veja a <Link className="link" to="/cookies">Política de Cookies</Link>.</p></S>
     <S title="9. Menores de idade"><p>O AlugaTudo é para maiores de 18 anos. Se soubermos que uma conta é de menor, ela será encerrada e os dados excluídos, salvo o que a lei mandar guardar.</p></S>

@@ -30,7 +30,7 @@ export function ConfirmEmail({ user }: { user: SessionUser }) {
   return (
     <section aria-label="Confirmação de e-mail" className="panel space-y-4 px-4 py-4">
       <div><h2 className="text-lg font-semibold">Confirme seu e-mail</h2>
-        <p className="text-muted">Enviamos um link para <strong className="break-all text-ink">{user.email}</strong>. Abra-o para anunciar, conversar e ver telefones. Não chegou? Olhe a caixa de spam.</p></div>
+        <p className="text-muted">Enviamos um link para <strong className="break-all text-ink">{user.email}</strong>. Abra-o para anunciar e conversar. Não chegou? Olhe a caixa de spam.</p></div>
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!waiting) send.mutate(); }}>
         {editing && <Field id="new-email" label="E-mail correto" error={errors.email}><input id="new-email" type="email" autoComplete="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} {...invalid("new-email", errors.email)} /></Field>}
         {send.isError && <Alert>{send.error.message}</Alert>}

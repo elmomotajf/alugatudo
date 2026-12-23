@@ -9,7 +9,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { FavoriteButton, Thumb, when } from "@/components/ListingCard";
 import { PersonPanel } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
-import { Alert, Empty, Field, formatPhone, Spinner } from "@/components/ui";
+import { PhoneReveal } from "@/components/PhoneReveal";
+import { Alert, Empty, Field, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoginPath, useSession, useTitle } from "@/lib/session";
 
@@ -56,9 +57,8 @@ function Contact({ l }: { l: ListingDetail }) {
 
   const send = useMutation({
     mutationFn: () => api<{ id: number }>("/conversations", "POST", { listingId: l.id, body: text }),
-    onSuccess: r => { void client.invalidateQueries({ queryKey: ["conversations"] }); navigate(`/conversas/${r.id}`); },
+    onSuccess: r => { void client.invalidateQueries({ queryKey: ["conversations"] }); void client.invalidateQueries({ queryKey: ["listing"] }); navigate(`/conversas/${r.id}`); },
   });
-  const phone = useMutation({ mutationFn: () => api<{ phone: string }>(`/listings/${l.id}/phone`).then(r => r.phone) });
 
   return (
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (user) send.mutate(); else navigate(login); }}>
@@ -75,15 +75,8 @@ function Contact({ l }: { l: ListingDetail }) {
       <Field id="mensagem" label="Mensagem"><textarea id="mensagem" rows={3} maxLength={2000} required value={text} onChange={e => setCustom(e.target.value)} className="input" /></Field>
       {send.isError && <Alert>{send.error.message}</Alert>}
       <button className="btn-primary w-full" disabled={send.isPending}><MessageCircle className="size-5" aria-hidden />{user ? "Enviar mensagem" : "Entrar para enviar mensagem"}</button>
-      {l.hasPhone && (phone.data ? (
-        <div className="grid grid-cols-2 gap-2">
-          <a href={`tel:+55${phone.data}`} className="btn-ghost px-2">{formatPhone(phone.data)}</a>
-          <a href={`https://wa.me/55${phone.data}?text=${encodeURIComponent(`${text}\n${location.origin}${listingPath(l)}`)}`} target="_blank" rel="noreferrer" className="btn-ghost px-2">WhatsApp</a>
-        </div>
-      ) : (
-        <button type="button" className="btn-ghost w-full" disabled={phone.isPending} onClick={() => (user ? phone.mutate() : navigate(login))}><Phone className="size-5" aria-hidden />Ver telefone</button>
-      ))}
-      {phone.isError && <Alert>{phone.error.message}</Alert>}
+      {l.hasPhone && (l.talking ? <PhoneReveal listing={l} />
+        : <p className="flex items-center gap-2 text-sm text-muted"><Phone className="size-4 shrink-0 text-sky" aria-hidden />O WhatsApp do anunciante aparece depois que você enviar a mensagem.</p>)}
     </form>
   );
 }

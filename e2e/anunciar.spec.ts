@@ -213,3 +213,12 @@ test("fila converte a foto para AVIF e mantém o WebP de reserva", async ({ page
   for (const url of [photo.url, photo.url.replace(/webp$/, "avif"), thumb, thumb.replace(/avif$/, "webp")])
     await expect.poll(async () => (await page.request.get(url)).status()).toBe(404);
 });
+
+test("os exemplos do formulário acompanham a categoria e o tipo", async ({ page }) => {
+  await criarConta(page);
+  for (const [categoria, exemplo] of [["Imóveis e espaços", /Apartamento/], ["Festas e eventos", /mesa/i]] as const) {
+    await page.goto("/anunciar");
+    await page.getByRole("button", { name: new RegExp(`^${categoria}`) }).click();
+    await expect(page.getByLabel("Título")).toHaveAttribute("placeholder", exemplo);
+  }
+});

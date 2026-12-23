@@ -1,5 +1,6 @@
 import { Picture } from "../components/Picture";
 import { CATEGORIES, categoryById, subcategoryById } from "@shared/categories";
+import { listingExample } from "@shared/listing-examples";
 import { brl, DESCRIPTION_MAX, listingInput, listingPath, mainPrice, MAX_PHOTOS, PERIODS, TITLE_MAX, type Attrs, type City, type ListingDetail, type ListingInput, type Photo, type SessionUser } from "@shared/listing";
 import { ZONES } from "@shared/regions";
 import { suggestAttrs, suggestSubcategory } from "@shared/suggest";
@@ -234,13 +235,14 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
 
   const changePhotos: typeof setItems = v => { setItems(v); setErrors(({ images: _, ...rest }) => rest); };
   const photos = noPhotos ? <p className="panel px-4 py-3">O envio de fotos ainda não está ligado. Publique sem fotos e adicione depois, em Editar.</p> : <Photos items={items} setItems={changePhotos} error={errors.images} />;
+  const example = listingExample(d.category, d.subcategory);
   const titleField = (
     <Field id="title" label="Título" error={errors.title} hint={`${d.title.length} de ${TITLE_MAX}`}>
-      <input id="title" maxLength={TITLE_MAX} value={d.title} onChange={e => set("title", e.target.value)} className="input" placeholder="Ex.: Betoneira 400 L CSM com motor 2 CV" {...invalid("title", errors.title)} /></Field>
+      <input id="title" maxLength={TITLE_MAX} value={d.title} onChange={e => set("title", e.target.value)} className="input" placeholder={example.title} {...invalid("title", errors.title)} /></Field>
   );
   const descriptionField = (
     <Field id="description" label="Descrição" error={errors.description} hint={`Diga o estado do item, o que vai junto e as regras de uso. ${d.description.length} de ${DESCRIPTION_MAX}`}>
-      <textarea id="description" rows={7} maxLength={DESCRIPTION_MAX} value={d.description} onChange={e => set("description", e.target.value)} className="input" {...invalid("description", errors.description)} /></Field>
+      <textarea id="description" rows={7} maxLength={DESCRIPTION_MAX} value={d.description} onChange={e => set("description", e.target.value)} className="input" placeholder={example.description} {...invalid("description", errors.description)} /></Field>
   );
   const attrFields = sub && <>
     <div className="grid gap-5 sm:grid-cols-2">
@@ -292,7 +294,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
     </div>
   );
   const phoneField = (
-    <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Aparece só para quem tem conta. Deixe em branco para atender só pelo chat.">
+    <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Aparece só para quem já mandou mensagem pelo seu anúncio. Deixe em branco para atender só pelo chat.">
       <input id="phone" type="tel" autoComplete="tel-national" placeholder="(00) 00000-0000" className="input" value={d.phone ?? ""} onChange={e => set("phone", formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
   );
   const problems = <>

@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from "@playwright/test";
 import pg from "pg";
 import sharp from "sharp";
-import { criarConta, foto, publicar, recebidos } from "./apoio";
+import { anuncio, criarConta, foto, publicar, recebidos } from "./apoio";
 
 const url = process.env.E2E_DATABASE_URL ?? "postgres://alugatudo:alugatudo@localhost:5433/alugatudo_test";
 async function sql(text: string, params: unknown[]) {
@@ -95,11 +95,14 @@ test("identidade: só a moderação vê as fotos, e a decisão as apaga", async 
   await page.goto(`/perfil/${eu}`);
   await expect(page.getByText("Identidade confirmada")).toBeVisible();
 
-  // Trocar o nome derruba o selo.
+  // O nome conferido não muda, nem direto no servidor.
   await page.request.patch("/api/auth/me", { data: { name: "Outro Nome", phone: "", bio: "" } });
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Outro Nome");
-  await expect(page.getByText("Identidade confirmada")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Outro Nome");
+  await expect(page.getByText("Identidade confirmada")).toBeVisible();
+  await page.goto("/conta");
+  await expect(page.getByText("Estes dados não mudam por aqui")).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveCount(0);
 
   // Ninguém aprova a si mesmo.
   for (const parte of ["document", "selfie"]) expect((await mod.page.request.put(`/api/profile/identity/${parte}`, { data: await foto("#1d4ed8"), headers: { "Content-Type": "image/jpeg" } })).status()).toBe(200);
@@ -196,4 +199,23 @@ test("faixa de categorias passa sozinha, pausa e leva à busca", async ({ page }
   await expect(faixa.getByRole("button")).toBeHidden();
   await faixa.getByRole("link", { name: "Veículos" }).click();
   await expect(page).toHaveURL(/categoria=veiculos/);
+});
+
+test("telefone e chave Pix são bloqueados nos textos públicos", async ({ page }) => {
+  await criarConta(page);
+  await page.goto("/conta");
+  const bio = page.getByLabel("Sobre você");
+  await bio.fill("Me chama no 32 9.8888-7777");
+  await expect(page.getByText("Tire o telefone deste texto")).toBeVisible();
+  await page.getByRole("button", { name: "Salvar dados" }).click();
+  await expect(bio).toBeFocused();
+  await expect(page.getByText("Dados salvos")).toHaveCount(0);
+  await bio.fill("Chave pix: maria");
+  await expect(page.getByText("Tire a chave Pix deste texto")).toBeVisible();
+  // Direto no servidor também não passa.
+  expect((await page.request.patch("/api/auth/me", { data: { phone: "", bio: "nove oito oito oito oito sete sete sete sete" } })).status()).toBe(400);
+  expect((await page.request.post("/api/listings", { data: anuncio({ description: "Alugo por dia, me chame no (32) 98888-7777 a qualquer hora." }) })).status()).toBe(400);
+  await bio.fill("Alugo ferramentas desde 2015. Aceito Pix e cartão.");
+  await page.getByRole("button", { name: "Salvar dados" }).click();
+  await expect(page.getByText("Dados salvos")).toBeVisible();
 });

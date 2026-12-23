@@ -1,4 +1,6 @@
-import { PASSWORD_HINT, personName } from "@shared/account";
+import { PASSWORD_HINT } from "@shared/account";
+import { company } from "@shared/company";
+import { contactProblem } from "@shared/contact-filter";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert, UserRound } from "lucide-react";
@@ -34,9 +36,9 @@ function Security({ email }: { email: string }) {
 
 function Profile({ user }: { user: SessionUser }) {
   const client = useQueryClient(), navigate = useNavigate();
-  const [name, setName] = useState(user.name), [phone, setPhone] = useState(formatPhone(user.phone ?? "")), [bio, setBio] = useState(user.bio ?? "");
+  const [phone, setPhone] = useState(formatPhone(user.phone ?? "")), [bio, setBio] = useState(user.bio ?? "");
   const save = useMutation({
-    mutationFn: () => api<{ user: SessionUser }>("/auth/me", "PATCH", { name, phone, bio }),
+    mutationFn: () => api<{ user: SessionUser }>("/auth/me", "PATCH", { phone, bio }),
     onSuccess: r => { client.setQueryData(["me"], r.user); void client.invalidateQueries({ queryKey: ["profile"] }); },
   });
   const logout = useMutation({
@@ -44,6 +46,7 @@ function Profile({ user }: { user: SessionUser }) {
     onSuccess: () => { navigate("/"); client.clear(); client.setQueryData(["me"], null); },
   });
   const errors = save.error instanceof ApiError ? save.error.fields : {};
+  const bioError = contactProblem(bio) ?? errors.bio;
   const row = "flex min-h-14 w-full items-center gap-3 border-b border-line text-left hover:text-sky";
   return <>
     {!user.emailVerified && <div className="mt-6"><ConfirmEmail user={user} /></div>}
@@ -54,18 +57,19 @@ function Profile({ user }: { user: SessionUser }) {
       <Link to="/favoritos" className={row}><Heart className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Favoritos<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       {user.admin && <Link to="/moderacao" className={row}><ShieldAlert className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Moderação{user.openReports > 0 && ` (${user.openReports} em aberto)`}<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>}
     </nav>
-    <form className="mt-10 space-y-5" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
+    <form className="mt-10 space-y-5" onSubmit={e => { e.preventDefault(); if (contactProblem(bio)) document.getElementById("bio")?.focus(); else save.mutate(); }}>
       <h2 className="text-xl font-semibold">Seus dados</h2>
       <dl className="text-muted">
+        <div><dt className="inline">{user.accountType === "pj" ? "Nome fantasia" : "Nome"}: </dt><dd className="inline text-ink">{user.name}</dd></div>
         <div><dt className="inline">E-mail: </dt><dd className="inline text-ink">{user.email}</dd></div>
         {user.legalName && <div><dt className="inline">Razão social: </dt><dd className="inline text-ink">{user.legalName}</dd></div>}
         {user.document && <div><dt className="inline">{user.accountType === "pj" ? "CNPJ" : "CPF"}: </dt><dd className="inline text-ink">{user.document}</dd></div>}
       </dl>
-      <Field id="name" label={user.accountType === "pj" ? "Nome fantasia" : "Nome"} error={errors.name} hint={user.identity === "approved" || user.identity === "pending" ? "Se mudar o nome, será preciso confirmar a identidade de novo." : undefined}><input id="name" autoComplete="name" className="input" value={name} onChange={e => setName(e.target.value)} onBlur={() => { if (user.accountType === "pf") setName(personName(name)); }} {...invalid("name", errors.name)} /></Field>
-      <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios.">
+      <p className="text-sm text-muted">Estes dados não mudam por aqui. Se algum estiver errado, escreva para {company("privacyEmail")}.</p>
+      <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios. Lá, só aparece para quem já mandou mensagem para você.">
         <input id="phone" type="tel" autoComplete="tel-national" className="input" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
-      <Field id="bio" label="Sobre você" optional error={errors.bio} hint="Aparece no seu perfil. Não coloque telefone nem endereço.">
-        <textarea id="bio" rows={3} maxLength={500} className="input" value={bio} onChange={e => setBio(e.target.value)} {...invalid("bio", errors.bio)} /></Field>
+      <Field id="bio" label="Sobre você" optional error={bioError} hint="Aparece no seu perfil. Telefone, chave Pix, e-mail e links são bloqueados.">
+        <textarea id="bio" rows={3} maxLength={500} className="input" value={bio} onChange={e => setBio(e.target.value)} {...invalid("bio", bioError)} /></Field>
       {save.isError && <Alert>{save.error.message}</Alert>}
       <div className="flex items-center gap-4"><button className="btn-primary" disabled={save.isPending}>Salvar dados</button><span role="status" className="text-sky">{save.isSuccess && "Dados salvos"}</span></div>
     </form>
