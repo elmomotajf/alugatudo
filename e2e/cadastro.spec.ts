@@ -122,3 +122,18 @@ test("só anuncia e conversa depois de confirmar o e-mail, que dá para corrigir
   expect((await (await page.request.get("/api/auth/me")).json()).user.email).toBe(certo);
   expect(await recebidos(page.request, certo)).toHaveLength(1);
 });
+
+test("página aberta desde antes de uma publicação pede para recarregar", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Bia");
+  await page.getByLabel("CPF").fill("11111111111");
+  await page.getByLabel("E-mail").fill("bia@exemplo.com");
+  await page.getByLabel("Senha").fill("correio azul 42");
+  const criar = page.getByRole("button", { name: "Criar conta" });
+  await criar.click();
+  await expect(page.getByText("CPF inválido")).toBeVisible();
+  await page.route(url => url.pathname === "/", r => r.fulfill({ contentType: "text/html", body: '<script src="/assets/index-nova.js"></script>' }));
+  await criar.click();
+  await expect(page.getByRole("alert")).toContainText("Recarregue a página");
+});

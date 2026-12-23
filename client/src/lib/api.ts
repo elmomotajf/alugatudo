@@ -4,8 +4,17 @@ export class ApiError extends Error {
   }
 }
 
+/** Página aberta desde antes de uma publicação: o servidor novo pode pedir um campo que esta tela não tem. */
+async function outdated() {
+  const mine = document.querySelector('script[src^="/assets/"]')?.getAttribute("src");
+  const html = mine && await fetch("/", { cache: "no-store" }).then(r => (r.ok ? r.text() : ""), () => "");
+  return Boolean(html && !html.includes(mine!));
+}
+
 async function read<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => null);
+  if (res.status === 400 && await outdated())
+    throw new ApiError("O site foi atualizado enquanto esta página estava aberta. Recarregue a página e tente de novo.", 400);
   if (!res.ok) throw new ApiError(body?.error?.message ?? "Não foi possível falar com o servidor.", res.status, body?.error?.fields);
   return body as T;
 }
