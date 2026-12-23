@@ -15,7 +15,7 @@ import { locationsRouter } from "./routes/locations";
 import { adminRouter, reportsRouter } from "./routes/reports";
 import { uploadsRouter } from "./routes/uploads";
 import { robots, sendPage, shareImage, sitemap } from "./seo";
-import { LOCAL_DIR } from "./storage";
+import { LOCAL_DIR, sendImage } from "./storage";
 
 export function createApp() {
   const app = express();
@@ -30,7 +30,7 @@ export function createApp() {
       "font-src": ["'self'", "data:"],
       "frame-ancestors": ["'none'"],
       "style-src": ["'self'"],
-      "img-src": ["'self'", "data:", "blob:", ...(config.r2 ? [new URL(config.r2.publicUrl).origin] : [])],
+      "img-src": ["'self'", "data:", "blob:", ...(config.r2?.publicUrl ? [new URL(config.r2.publicUrl).origin] : [])],
       "upgrade-insecure-requests": https ? [] : null,
     } },
     strictTransportSecurity: https,
@@ -72,6 +72,7 @@ export function createApp() {
   app.get("/sitemap.xml", sitemap);
   app.get("/compartilhar/:id.jpg", shareImage);
 
+  if (config.r2 && !config.r2.publicUrl) app.get("/fotos/anuncios/:file", sendImage);
   if (!config.r2) app.use("/uploads", express.static(LOCAL_DIR, { immutable: true, maxAge: "1y", fallthrough: false }));
 
   const dist = path.resolve("dist/client");

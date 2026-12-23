@@ -1,14 +1,18 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
 import { categoryById, subcategoryById } from "../../shared/categories";
-import { listingInput, searchWords, type ListingCard, type ListingDetail, type SearchResult } from "../../shared/listing";
+import { brDate, listingInput, searchWords, type ListingCard, type ListingDetail, type SearchResult } from "../../shared/listing";
 import { currentUserId, isAdmin, requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { diff, publicHistory, record, snapshot } from "../listing-history";
 import { personJson, toPerson, type PersonRow } from "../person";
 import { limit, limitByUser } from "../rate-limit";
 import { buildSearch } from "../search";
 import { deleteImages, photoUrl } from "../storage";
+
+/** Negócio confirmado cuja devolução ainda não passou, no horário de Brasília. `d` é a conversa. */
+const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= (now() AT TIME ZONE 'America/Sao_Paulo')::date";
 
 export const listingsRouter = Router();
 export const meRouter = Router();
@@ -46,6 +50,7 @@ listingsRouter.get("/:id", async (req, res) => {
   const viewer = await currentUserId(req);
   const row = await one<CardRow & Omit<ListingDetail, keyof ListingCard | "photos" | "owner" | "mine"> & { person: PersonRow }>(
     `SELECT ${cardColumns("$2")}, l.description, l.attrs, l.deposit, l.cep, l.phone, l.phone IS NOT NULL AS "hasPhone",
+       (SELECT max(e.created_at) FROM listing_events e WHERE e.listing_id = l.id AND e.action = 'edited' AND EXISTS (SELECT 1 FROM jsonb_array_elements(e.changes) x WHERE x->>'field' NOT IN ('phone', 'cep'))) AS "editedAt",
        EXISTS (SELECT 1 FROM conversations t WHERE t.listing_id = l.id AND t.renter_id = $2 AND t.deal_at IS NOT NULL) AS dealt,
        ${personJson("u")} AS person
      ${FROM} JOIN users u ON u.id = l.user_id WHERE l.id = $1`, [idParam(req), viewer]);
@@ -107,6 +112,7 @@ export async function createListing(userId: string, input: Input): Promise<numbe
       `INSERT INTO listings (user_id, ${COLUMNS.join(", ")}) VALUES ($1, ${COLUMNS.map((_, i) => `$${i + 2}`).join(", ")}) RETURNING id`,
       [userId, ...values(input, await searchText(input, db))], db);
     await attachImages(db, userId, row!.id, input.images);
+    await record(db, row!.id, userId, "created", input.title);
     return row!.id;
   });
 }
@@ -124,31 +130,54 @@ listingsRouter.put("/:id", editLimiter, async (req, res) => {
   const userId = await requireUser(req), id = idParam(req);
   const input = parse(listingInput, req.body);
   const removed = await tx(async db => {
-    const updated = await one(
+    const before = await snapshot(db, id, userId);
+    if (!before) throw notMine();
+    await db.query(
       `UPDATE listings SET ${COLUMNS.map((c, i) => `${c} = $${i + 3}`).join(", ")}, updated_at = now()
-       WHERE id = $1 AND user_id = $2 RETURNING id`, [id, userId, ...values(input, await searchText(input, db))], db);
-    if (!updated) throw notMine();
-    return attachImages(db, userId, id, input.images);
+       WHERE id = $1 AND user_id = $2`, [id, userId, ...values(input, await searchText(input, db))]);
+    const removed = await attachImages(db, userId, id, input.images);
+    const changes = diff(before, await snapshot(db, id, userId));
+    if (changes.length) await record(db, id, userId, "edited", input.title, changes);
+    return removed;
   });
   await deleteImages(removed);
   res.json({ id });
+});
+
+listingsRouter.get("/:id/history", async (req, res) => {
+  const viewer = await currentUserId(req), id = idParam(req), admin = await isAdmin(viewer);
+  const l = await one<{ insider: boolean }>(
+    `SELECT coalesce(user_id = $2 OR EXISTS (SELECT 1 FROM conversations c WHERE c.listing_id = l.id AND c.renter_id = $2), false) AS insider
+     FROM listings l WHERE id = $1 AND (status = 'active' OR user_id = $2 OR $3)`, [id, viewer, admin]);
+  if (!l) throw new HttpError(404, "Este anúncio não está mais disponível.");
+  res.json({ events: await publicHistory(id, l.insider || admin) });
 });
 
 listingsRouter.patch("/:id/status", async (req, res) => {
   const userId = await requireUser(req);
   const { status } = parse(z.object({ status: z.enum(["active", "paused"]) }), req.body);
   const id = idParam(req);
-  if (!(await one("UPDATE listings SET status = $3 WHERE id = $1 AND user_id = $2 AND status <> 'removed' RETURNING id", [id, userId, status]))) {
-    if (await one("SELECT 1 FROM listings WHERE id = $1 AND user_id = $2", [id, userId])) throw new HttpError(409, "Este anúncio foi removido pela moderação.");
-    throw notMine();
-  }
+  await tx(async db => {
+    const l = await one<{ status: string; title: string }>("SELECT status, title FROM listings WHERE id = $1 AND user_id = $2 FOR UPDATE", [id, userId], db);
+    if (!l) throw notMine();
+    if (l.status === "removed") throw new HttpError(409, "Este anúncio foi removido pela moderação.");
+    if (l.status === status) return;
+    await db.query("UPDATE listings SET status = $2 WHERE id = $1", [id, status]);
+    await record(db, id, userId, status === "paused" ? "paused" : "resumed", l.title);
+  });
   res.json({ ok: true });
 });
 
 listingsRouter.delete("/:id", async (req, res) => {
   const userId = await requireUser(req), id = idParam(req);
   const keys = await tx(async db => {
-    if (!(await one("SELECT 1 FROM listings WHERE id = $1 AND user_id = $2 FOR UPDATE", [id, userId], db))) throw notMine();
+    const last = await snapshot(db, id, userId);
+    if (!last) throw notMine();
+    // Trava as conversas: um negócio confirmado neste instante não escapa da conferência.
+    const deals = await rows<{ until: string | null }>(`SELECT CASE WHEN ${RENTED} THEN d.rent_to::text END AS until FROM conversations d WHERE listing_id = $1 FOR UPDATE`, [id], db);
+    const until = deals.flatMap(d => d.until ?? []).sort().at(-1);
+    if (until) throw new HttpError(409, `Este item está alugado até ${brDate(until)} e só pode ser excluído depois disso. Para tirar do ar, use Pausar.`);
+    await record(db, id, userId, "deleted", last.get("title")!.value!, diff(last));
     const images = await rows<{ key: string; thumb_key: string }>("SELECT key, thumb_key FROM images WHERE listing_id = $1", [id], db);
     await db.query("DELETE FROM listings WHERE id = $1", [id]);
     return images.flatMap(i => [i.key, i.thumb_key]);
@@ -168,7 +197,8 @@ listingsRouter.delete("/:id/favorite", setFavorite(false));
 
 meRouter.get("/listings", async (req, res) => {
   const userId = await requireUser(req);
-  const items = await rows<CardRow>(`SELECT ${cardColumns("$1")} ${FROM} WHERE l.user_id = $1 ORDER BY l.created_at DESC, l.id DESC`, [userId]);
+  const items = await rows<CardRow>(`SELECT ${cardColumns("$1")}, (SELECT max(d.rent_to)::text FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}) AS "rentedUntil"
+    ${FROM} WHERE l.user_id = $1 ORDER BY l.created_at DESC, l.id DESC`, [userId]);
   res.json({ items: items.map(toCard) });
 });
 meRouter.get("/favorites", async (req, res) => {

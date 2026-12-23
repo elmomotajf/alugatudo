@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { ChatMessage, ConversationSummary } from "../../shared/listing";
+import { rentalPeriod } from "../../shared/history";
 import { reviewInput } from "../../shared/profile";
 import { requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx } from "../db";
@@ -15,8 +16,11 @@ const limiter = limitByUser("chat", 1, 30, "Muitas mensagens seguidas. Espere um
 
 const SUMMARY = `
   SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, ${personJson("o")} AS person,
-    CASE WHEN c.deal_at IS NOT NULL THEN 'done' WHEN c.deal_by IS NULL THEN 'none' WHEN c.deal_by = $1 THEN 'mine' ELSE 'theirs' END AS deal,
+    CASE WHEN c.deal_at IS NOT NULL THEN 'done' WHEN c.deal_by IS NULL THEN 'none' WHEN c.deal_by = $1 THEN 'mine' ELSE 'theirs' END AS deal, c.rent_from::text AS "rentFrom", c.rent_to::text AS "rentTo",
     c.renter_id = $1 AND l.status <> 'removed' AND l.phone IS NOT NULL AS "hasPhone",
+    CASE WHEN c.renter_id = $1 THEN ARRAY(SELECT DISTINCT x->>'label' FROM listing_events e, jsonb_array_elements(e.changes) x
+      WHERE e.listing_id = l.id AND e.action = 'edited' AND x->>'field' NOT IN ('phone', 'cep')
+        AND e.created_at > (SELECT min(created_at) FROM messages WHERE conversation_id = c.id) ORDER BY 1) ELSE '{}' END AS changed,
     EXISTS (SELECT 1 FROM reviews v WHERE v.conversation_id = c.id AND v.author_id = $1) AS reviewed,
     m.body AS "lastMessage", m.created_at AS "lastAt",
     (SELECT thumb_key FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS thumb,
@@ -74,18 +78,25 @@ chatRouter.post("/:id/messages", limiter, async (req, res) => {
   res.status(201).json({ ok: true });
 });
 
-/** O primeiro a tocar propõe; quando o outro toca, o negócio fica confirmado e os dois podem se avaliar. */
+/** O primeiro propõe com as datas; quando o outro aceita as mesmas datas, o negócio fica confirmado e os dois podem se avaliar. */
 chatRouter.post("/:id/deal", limiter, async (req, res) => {
-  const userId = await requireVerified(req);
-  const c = await one(
-    `UPDATE conversations SET deal_at = CASE WHEN deal_by <> $2 THEN now() END, deal_by = coalesce(deal_by, $2)
-     WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) AND deal_at IS NULL RETURNING id`, [idParam(req), userId]);
-  if (!c) throw new HttpError(409, "Este negócio já foi confirmado.");
+  const userId = await requireVerified(req), id = idParam(req);
+  const p = parse(rentalPeriod, req.body);
+  await tx(async db => {
+    const c = await one<{ deal_by: string | null; done: boolean; from: string | null; to: string | null }>(
+      `SELECT deal_by, deal_at IS NOT NULL AS done, rent_from::text AS "from", rent_to::text AS "to"
+       FROM conversations WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) FOR UPDATE`, [id, userId], db);
+    if (!c) throw new HttpError(404, "Conversa não encontrada.");
+    if (c.done) throw new HttpError(409, "Este negócio já foi confirmado.");
+    const confirming = c.deal_by !== null && c.deal_by !== userId;
+    if (confirming && (c.from !== p.from || c.to !== p.to)) throw new HttpError(409, "As datas mudaram. Confira de novo antes de confirmar.");
+    await db.query("UPDATE conversations SET deal_by = coalesce(deal_by, $2), rent_from = $3, rent_to = $4, deal_at = CASE WHEN $5 THEN now() END WHERE id = $1", [id, userId, p.from, p.to, confirming]);
+  });
   res.json({ ok: true });
 });
 chatRouter.delete("/:id/deal", async (req, res) => {
   const userId = await requireUser(req);
-  await pool.query("UPDATE conversations SET deal_by = NULL WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) AND deal_at IS NULL", [idParam(req), userId]);
+  await pool.query("UPDATE conversations SET deal_by = NULL, rent_from = NULL, rent_to = NULL WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) AND deal_at IS NULL", [idParam(req), userId]);
   res.json({ ok: true });
 });
 

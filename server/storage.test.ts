@@ -41,3 +41,20 @@ it("grava, publica e apaga no R2", async () => {
   await putImage("anuncios/a.avif", Buffer.from("x"));
   expect(calls.at(-1)).toMatchObject({ method: "PUT", type: "image/avif" });
 });
+
+it("com o endereço privado do R2, o site entrega as fotos", async () => {
+  vi.resetModules();
+  vi.stubEnv("R2_PUBLIC_URL", "https://conta.r2.cloudflarestorage.com/");
+  const { publicUrl } = await import("./storage");
+  const { createApp } = await import("./app");
+  const id = "07f035a9-de69-414c-9b3d-a441715f6579";
+  expect(publicUrl(`anuncios/${id}.avif`)).toBe(`/fotos/anuncios/${id}.avif`);
+  const server = createApp().listen(0);
+  try {
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/fotos/anuncios`;
+    const ok = await fetch(`${base}/${id}-mini.avif`);
+    expect([ok.status, ok.headers.get("content-type"), await ok.text()]).toEqual([200, "image/avif", "foto"]);
+    expect(ok.headers.get("cache-control")).toContain("s-maxage");
+    expect((await fetch(`${base}/outra-coisa.txt`)).status).toBe(404);
+  } finally { server.close(); }
+});

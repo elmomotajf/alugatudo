@@ -5,6 +5,7 @@ import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { IdentityReview } from "@/components/IdentityReview";
+import { HistoryButton } from "@/components/ListingHistory";
 import { profilePath } from "@/components/Person";
 import { when } from "@/components/ListingCard";
 import { Alert, Empty, Field, invalid, Modal, Spinner } from "@/components/ui";
@@ -45,6 +46,7 @@ function ReportCard({ r }: { r: Report }) {
       <details className="mt-3"><summary className="link min-h-11 cursor-pointer py-2">{KIND[r.kind][1]}</summary>
         <p className="max-h-80 overflow-y-auto whitespace-pre-line break-words rounded-md bg-bg p-3 text-sm">{r.evidence}</p></details>
       <div className="mt-3 flex flex-wrap gap-2">
+        {r.reportedId && <HistoryButton path={`/admin/users/${r.reportedId}/listing-history`} label="Alterações nos anúncios" title={`Anúncios de ${r.reportedName}`} className="btn-ghost" />}
         {!r.outcome && <>
           <button type="button" className="btn-ghost" disabled={resolve.isPending} onClick={() => resolve.mutate({ action: "dismiss" })}>Sem irregularidade</button>
           {r.reviewId && <button type="button" className="btn-ghost text-danger" disabled={resolve.isPending} onClick={() => resolve.mutate({ action: "remove_review" })}>Remover avaliação</button>}

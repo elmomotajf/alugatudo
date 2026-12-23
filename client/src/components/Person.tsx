@@ -1,7 +1,9 @@
 import { accountBadge } from "@shared/account";
 import type { Person } from "@shared/profile";
 import { BadgeCheck, Star } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Modal } from "@/components/ui";
 
 export const profilePath = (id: string) => `/perfil/${id}`;
 export const monthYear = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -12,6 +14,15 @@ export function Avatar({ name, photo, className = "size-12 text-xl" }: { name: s
       {photo ? <img src={photo} alt="" className="size-full object-cover" /> : name.trim().charAt(0).toUpperCase()}
     </span>
   );
+}
+/** Foto do perfil que abre maior ao tocar. Usa o mesmo arquivo da miniatura. */
+export function AvatarZoom({ name, photo, className }: { name: string; photo: string | null; className?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!photo) return <Avatar name={name} photo={photo} className={className} />;
+  return <>
+    <button type="button" aria-label={`Ampliar foto de ${name}`} onClick={() => setOpen(true)} className="shrink-0 cursor-zoom-in self-start rounded-full hover:opacity-90"><Avatar name={name} photo={photo} className={className} /></button>
+    {open && <Modal title={name} onClose={() => setOpen(false)}><img src={photo} alt={`Foto de ${name}`} className="mx-auto w-full max-w-md object-contain p-5" /></Modal>}
+  </>;
 }
 export const Verified = () => <span className="inline-flex items-center gap-1 text-sm text-sky"><BadgeCheck className="size-4 shrink-0" aria-hidden />Identidade confirmada</span>;
 

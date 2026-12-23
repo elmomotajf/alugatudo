@@ -1,8 +1,10 @@
 import { Router } from "express";
+import { z } from "zod";
 import { reportInput, resolveInput, type Report } from "../../shared/moderation";
 import { requireAdmin, requireUser } from "../auth";
 import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { userHistory } from "../listing-history";
 import { limitByUser } from "../rate-limit";
 
 export const reportsRouter = Router();
@@ -108,6 +110,10 @@ adminRouter.post("/listings/:id/restore", async (req, res) => {
   if (!(await one("UPDATE listings SET status = 'paused', removed_reason = NULL WHERE id = $1 AND status = 'removed' RETURNING id", [idParam(req)])))
     throw new HttpError(409, "Este anúncio não está removido.");
   res.json({ ok: true });
+});
+adminRouter.get("/users/:id/listing-history", async (req, res) => {
+  const { id } = parse(z.object({ id: z.uuid() }), req.params);
+  res.json({ events: await userHistory(id) });
 });
 adminRouter.post("/users/:id/restore", async (req, res) => {
   if (!(await one("UPDATE users SET suspended_reason = NULL WHERE id = $1 AND suspended_reason IS NOT NULL RETURNING id", [req.params.id])))
