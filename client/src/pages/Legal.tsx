@@ -72,7 +72,7 @@ export const Terms = () => (
     </S>
     <S title="7. Perfil, identidade e avaliações">
       <p>Use no perfil uma foto que você pode usar e dados verdadeiros. O selo de identidade é opcional: indica que comparamos as fotos enviadas com o cadastro, e não garante a conduta da pessoa nem o negócio.</p>
-      <p>Só quem confirmou o negócio na conversa pode avaliar, uma vez por negócio. A avaliação é pública e deve contar o que aconteceu de verdade. É proibido combinar, comprar ou trocar avaliações, ofender ou divulgar dados pessoais. Podemos remover o que descumprir estas regras, e não removemos uma nota só por ser baixa.</p>
+      <p>Só quem confirmou o negócio na conversa pode avaliar, uma vez por negócio, a partir do dia seguinte à devolução e por até 14 dias. Nesse período, o anúncio só pode ser excluído depois que o cliente avaliar. A avaliação é pública e deve contar o que aconteceu de verdade. É proibido combinar, comprar ou trocar avaliações, ofender ou divulgar dados pessoais. Podemos remover o que descumprir estas regras, e não removemos uma nota só por ser baixa.</p>
     </S>
     <S title="8. Seu conteúdo">
       <p>Os textos e as fotos continuam sendo seus. Você nos autoriza, sem custo, a guardar, adaptar o tamanho e exibir esse conteúdo para fazer o site funcionar e divulgar o próprio anúncio, enquanto ele estiver publicado. Envie só fotos que você tem direito de usar.</p>

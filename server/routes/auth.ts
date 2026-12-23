@@ -14,6 +14,7 @@ import { one, pool, tx } from "../db";
 import { HttpError, parse } from "../http";
 import { countLogin, forgiveLogin, limit, limitByUser } from "../rate-limit";
 import { sendMail } from "../mail";
+import { noticesFor } from "../notices";
 
 export const authRouter = Router();
 const limiter = limit("auth", 15, config.authLimit, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
@@ -38,7 +39,7 @@ async function loadUser(id: string): Promise<SessionUser | undefined> {
         WHERE (c.owner_id = u.id OR c.renter_id = u.id) AND m.sender_id <> u.id AND m.read_at IS NULL) AS unread
      FROM users u WHERE u.id = $1`, [id, !config.mail]);
   if (user?.document) user.document = user.accountType === "pj" ? formatCnpj(user.document) : maskCpf(user.document);
-  return user && { ...user, photo: photoPath(user.id, user.photo) };
+  return user && { ...user, photo: photoPath(user.id, user.photo), notices: await noticesFor(id) };
 }
 
 authRouter.get("/me", async (req, res) => {

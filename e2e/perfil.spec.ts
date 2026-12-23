@@ -146,6 +146,30 @@ test("os dois confirmam o negócio, se avaliam, e a moderação remove avaliaç�
   await expect(dono.page.getByText("Negócio confirmado pelos dois")).toBeVisible();
   expect(await semSobra(dono.page)).toBeLessThanOrEqual(0);
 
+  // A avaliação só abre no dia seguinte à devolução, e fica aberta por 14 dias.
+  await page.reload();
+  await expect(page.getByText(`A avaliação abre em ${br(dia(6))}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Avaliar" })).toHaveCount(0);
+  expect((await avaliar(page)).status()).toBe(409);
+  // Durante o aluguel, o anúncio não pode ser excluído, só pausado.
+  expect((await dono.page.request.delete(`/api/listings/${id}`)).status()).toBe(409);
+  await dono.page.goto("/meus-anuncios");
+  await expect(dono.page.getByText(`Alugado até ${br(periodo.to)}`)).toBeVisible();
+  await expect(dono.page.getByRole("button", { name: "Excluir" })).toHaveCount(0);
+  expect((await dono.page.request.patch(`/api/listings/${id}/status`, { data: { status: "paused" } })).ok()).toBe(true);
+  const terminou = (dias: number) => sql("UPDATE conversations SET rent_from = (now() AT TIME ZONE 'America/Sao_Paulo')::date - 40, rent_to = (now() AT TIME ZONE 'America/Sao_Paulo')::date - $2::int WHERE id = $1", [cid, dias]);
+  await terminou(0);
+  expect((await avaliar(page)).status()).toBe(409);
+  await terminou(15);
+  expect((await avaliar(page)).status()).toBe(409);
+  await page.reload();
+  await expect(page.getByText("O prazo para avaliar terminou.")).toBeVisible();
+  await terminou(14);
+  // Com a avaliação em aberto, excluir o anúncio não livra de uma nota ruim.
+  expect((await dono.page.request.delete(`/api/listings/${id}`)).status()).toBe(409);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Notificações: 1 nova" }).click();
+  await page.getByRole("link", { name: /O aluguel terminou. Avalie Dono Avaliado/ }).click();
   await page.getByRole("button", { name: "Avaliar" }).click();
   await page.locator("label", { hasText: "4 de 5, Bom" }).click();
   await page.getByLabel(/Conte como foi/).fill("Item em ótimo estado.");
@@ -155,14 +179,7 @@ test("os dois confirmam o negócio, se avaliam, e a moderação remove avaliaç�
   expect((await avaliar(dono.page, 9)).status()).toBe(400);
   expect((await avaliar(dono.page, 1)).status()).toBe(201);
 
-  // Excluir o anúncio não apaga a nota.
-  // Durante o aluguel, o anúncio não pode ser excluído, só pausado. Passada a devolução, pode.
-  expect((await dono.page.request.delete(`/api/listings/${id}`)).status()).toBe(409);
-  await dono.page.goto("/meus-anuncios");
-  await expect(dono.page.getByText(`Alugado até ${br(periodo.to)}`)).toBeVisible();
-  await expect(dono.page.getByRole("button", { name: "Excluir" })).toHaveCount(0);
-  expect((await dono.page.request.patch(`/api/listings/${id}/status`, { data: { status: "paused" } })).ok()).toBe(true);
-  await sql("UPDATE conversations SET rent_from = current_date - 9, rent_to = current_date - 3 WHERE id = $1", [cid]);
+  // O cliente já avaliou: o anúncio pode ser excluído, e isso não apaga a nota.
   expect((await dono.page.request.delete(`/api/listings/${id}`)).ok()).toBe(true);
   await page.goto(`/perfil/${dono.id}`);
   await expect(page.getByRole("banner").or(page.locator("main")).getByText("4,0")).toBeVisible();

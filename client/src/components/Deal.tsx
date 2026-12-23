@@ -52,11 +52,11 @@ function PeriodForm({ c, onDone }: { c: ConversationSummary; onDone: () => Promi
   );
 }
 
-/** Os dois confirmam que fecharam negócio; depois disso, cada um avalia o outro. */
+/** Os dois confirmam que fecharam negócio; terminado o aluguel, cada um tem 14 dias para avaliar o outro. */
 export function Deal({ c }: { c: ConversationSummary }) {
   const client = useQueryClient(), [open, setOpen] = useState(false), [dates, setDates] = useState(false);
   const period = c.rentFrom && c.rentTo ? `${c.quantity > 1 ? `: ${c.units.toLocaleString("pt-BR")} ${c.units === 1 ? "unidade" : "unidades"}` : ""}, de ${brDate(c.rentFrom)} a ${brDate(c.rentTo)}` : "";
-  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["conversation"] }), client.invalidateQueries({ queryKey: ["profile"] }), client.invalidateQueries({ queryKey: ["listing"] }), client.invalidateQueries({ queryKey: ["listings"] })]);
+  const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["conversation"] }), client.invalidateQueries({ queryKey: ["profile"] }), client.invalidateQueries({ queryKey: ["listing"] }), client.invalidateQueries({ queryKey: ["listings"] }), client.invalidateQueries({ queryKey: ["me"] })]);
   const deal = useMutation({ mutationFn: (method: "POST" | "DELETE") => api(`/conversations/${c.id}/deal`, method, method === "POST" ? { from: c.rentFrom, to: c.rentTo, units: c.units } : undefined), onSettled: refresh });
   const act = (method: "POST" | "DELETE", label: string, main = false) =>
     <button type="button" className={`${main ? "btn-primary" : "btn-ghost"} px-3 text-sm`} disabled={deal.isPending} onClick={() => deal.mutate(method)}>{label}</button>;
@@ -66,12 +66,12 @@ export function Deal({ c }: { c: ConversationSummary }) {
         <span className="flex min-w-0 flex-1 basis-44 items-center gap-2" role="status">
           {c.deal === "done" ? <CircleCheck className="size-5 shrink-0 text-sky" aria-hidden /> : <Handshake className="size-5 shrink-0 text-sky" aria-hidden />}
           {c.deal === "none" ? "Combinaram o aluguel?" : c.deal === "mine" ? `Esperando ${c.other.name} confirmar o negócio${period}.` : c.deal === "theirs" ? `${c.other.name} disse que vocês fecharam negócio${period}. É isso mesmo?`
-            : c.reviewed ? `Negócio confirmado${period}. Você já avaliou.` : `Negócio confirmado pelos dois${period}.`}
+            : c.reviewed ? `Negócio confirmado${period}. Você já avaliou.` : `Negócio confirmado pelos dois${period}.${c.reviewState === "open" ? ` Avalie até ${brDate(c.reviewUntil!)}.` : c.reviewState === "wait" ? ` A avaliação abre em ${brDate(c.reviewFrom!)}.` : " O prazo para avaliar terminou."}`}
         </span>
         {c.deal === "none" && <button type="button" className="btn-ghost px-3 text-sm" onClick={() => setDates(true)}>Fechamos negócio</button>}
         {c.deal === "mine" && act("DELETE", "Cancelar")}
         {c.deal === "theirs" && <>{act("DELETE", "Ainda não")}{act("POST", "Sim, confirmar", true)}</>}
-        {c.deal === "done" && !c.reviewed && <button type="button" className="btn-primary px-3 text-sm" onClick={() => setOpen(true)}><Star className="size-4" aria-hidden />Avaliar</button>}
+        {c.deal === "done" && !c.reviewed && c.reviewState === "open" && <button type="button" className="btn-primary px-3 text-sm" onClick={() => setOpen(true)}><Star className="size-4" aria-hidden />Avaliar</button>}
       </div>
       {deal.isError && <div className="mt-2"><Alert>{deal.error.message}</Alert></div>}
       {dates && <Modal title="Período do aluguel" onClose={() => setDates(false)}><PeriodForm c={c} onDone={() => { setDates(false); return refresh(); }} /></Modal>}

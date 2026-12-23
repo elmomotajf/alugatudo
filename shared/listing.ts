@@ -108,7 +108,7 @@ export type ListingCard = {
   cityId: number; city: string; uf: string; regionId: string; zone: string | null; neighborhood: string;
   createdAt: string; thumb: string | null; photoCount: number; favorite: boolean;
   /** Devolução do último aluguel em aberto: até lá não pode ser excluído. Só vem em Meus anúncios. */
-  rentedUntil?: string | null;
+  rentedUntil?: string | null; /** Último dia em que o anúncio não pode ser excluído. */ heldUntil?: string | null;
 };
 export type ListingDetail = ListingCard & {
   description: string; attrs: Attrs; deposit: number | null; hasPhone: boolean;
@@ -122,17 +122,21 @@ export type ListingDetail = ListingCard & {
 export type SearchResult = { items: ListingCard[]; total: number; page: number; pages: number };
 /** `document` já vem pronto para exibir; o CPF, mascarado. */
 export type SessionUser = {
-  id: string; name: string; email: string; emailVerified: boolean; /** Segundos até poder pedir outro link de confirmação. */ emailWait: number; phone: string | null; unread: number;
+  id: string; name: string; email: string; emailVerified: boolean; /** Segundos até poder pedir outro link de confirmação. */ emailWait: number; phone: string | null; unread: number; notices: Notice[];
   /** Denúncias abertas e identidades por conferir. */
   admin: boolean; openReports: number;
   accountType: AccountType; legalName: string | null; document: string | null;
   bio: string | null; photo: string | null; identity: IdentityStatus | null; identityNote: string | null;
 };
+/** Aviso do sino. `confirm`: o outro pediu para confirmar; `confirmed` e `declined`: a resposta ao seu pedido; `review`: já dá para avaliar. */
+export type Notice = { conversationId: number; kind: "confirm" | "confirmed" | "declined" | "review"; listingTitle: string; other: string; units: number; quantity: number; rentFrom: string | null; rentTo: string | null };
 export type City = { id: number; name: string; regionId: string };
 export type Neighborhood = { name: string; city: City; count: number };
 export type ConversationSummary = {
   id: number; listingId: number; listingTitle: string; thumb: string | null; category: string;
-  other: Person; deal: "none" | "mine" | "theirs" | "done"; /** Período combinado, AAAA-MM-DD. */ rentFrom: string | null; rentTo: string | null; units: number; quantity: number; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. Só é liberado com `deal` em "done". */ hasPhone: boolean; /** O que mudou no anúncio depois que o interessado começou a conversa. */ changed: string[]; lastMessage: string; lastAt: string; unread: number;
+  other: Person; deal: "none" | "mine" | "theirs" | "done"; /** Período combinado, AAAA-MM-DD. */ rentFrom: string | null; rentTo: string | null; units: number; quantity: number; reviewed: boolean;
+  /** A avaliação abre no dia seguinte à devolução. Datas em AAAA-MM-DD, nulas sem negócio confirmado. */
+  reviewState: "wait" | "open" | "closed"; reviewFrom: string | null; reviewUntil: string | null; /** O anunciante deixou telefone e quem está vendo é o interessado. Só é liberado com `deal` em "done". */ hasPhone: boolean; /** O que mudou no anúncio depois que o interessado começou a conversa. */ changed: string[]; lastMessage: string; lastAt: string; unread: number;
 };
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 

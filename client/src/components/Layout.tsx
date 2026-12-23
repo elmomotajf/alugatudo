@@ -1,6 +1,7 @@
 import { CircleHelp, CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Notices } from "@/components/Notices";
 import { SearchBox } from "@/components/SearchBox";
 import { outdated } from "@/lib/api";
 import { loadPlace, placeParams } from "@/lib/place";
@@ -76,6 +77,7 @@ export function Layout() {
               {user.admin && <NavLink to="/moderacao" className={nav}><ShieldAlert className="size-5" strokeWidth={1.75} aria-hidden /><span className="sr-only">Moderação</span><Badge n={user.openReports} label="denúncias abertas" /></NavLink>}
               <NavLink to="/conta" className={nav}><UserRound className="size-5" strokeWidth={1.75} aria-hidden />{user.name.split(" ")[0]}</NavLink>
             </>}
+            {user && <Notices list={user.notices} />}
             {!user && !loading && <Link to="/entrar" className="btn hover:bg-raised">Entrar</Link>}
             <Link to="/anunciar" className="btn-primary hidden lg:inline-flex">Anunciar grátis</Link>
           </nav>

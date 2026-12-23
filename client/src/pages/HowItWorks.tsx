@@ -11,7 +11,7 @@ const RENT: [LucideIcon, string, string][] = [
   [Search, "Procure", "Escreva o que precisa e escolha a sua cidade. Não precisa de conta para olhar."],
   [MessageCircle, "Converse", "Crie a conta grátis e mande uma mensagem ao dono pelo site."],
   [Handshake, "Combine", "Acertem data, valor e entrega. O pagamento é direto entre vocês, depois de ver o item."],
-  [Star, "Avalie", "Quando os dois confirmam o negócio, cada um dá uma nota ao outro."],
+  [Star, "Avalie", "Quando o aluguel termina, vocês têm 14 dias para dar uma nota um ao outro."],
 ];
 const OWN: [LucideIcon, string, string][] = [
   [Camera, "Tire fotos", "Até 3 fotos do item, em lugar claro."],

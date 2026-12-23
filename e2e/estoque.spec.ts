@@ -119,3 +119,45 @@ test("anúncios semelhantes: mesma categoria, os mais parecidos primeiro, com o 
   await cartao.getByRole("link", { name: perto }).click();
   await expect(page.getByRole("heading", { level: 1, name: perto })).toBeVisible();
 });
+
+test("o sino avisa quem precisa confirmar e quem teve a resposta", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Dona Sino");
+  const { id, title } = await publicar(dono.request, { quantity: 10 });
+  await criarConta(page, "Cliente Sino");
+  const conversa = await conversar(page, id);
+  const avisos = async (p: Page) => (await (await p.request.get("/api/auth/me")).json()).user.notices as { kind: string; units: number }[];
+  await dono.goto("/");
+  await dono.getByRole("button", { name: "Notificações", exact: true }).click();
+  await expect(dono.getByText("Nenhuma notificação por aqui.")).toBeVisible();
+
+  expect(await fechar(page, conversa, dia(1), dia(2), 3)).toBe(200);
+  expect(await avisos(page)).toEqual([]);
+  await dono.goto("/");
+  await dono.getByRole("button", { name: "Notificações: 1 nova" }).click();
+  await expect(dono.getByRole("dialog")).toContainText(`${title}, 3 unidades`);
+  expect(await dono.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  // Recusou: quem pediu fica sabendo, e o aviso some ao abrir a conversa.
+  await dono.request.delete(`/api/conversations/${conversa}/deal`);
+  expect(await avisos(dono)).toEqual([]);
+  expect((await avisos(page)).map(n => n.kind)).toEqual(["declined"]);
+  await page.request.get(`/api/conversations/${conversa}`);
+  expect(await avisos(page)).toEqual([]);
+
+  // Cancelar o próprio pedido não avisa ninguém.
+  await fechar(page, conversa, dia(1), dia(2), 3);
+  await page.request.delete(`/api/conversations/${conversa}/deal`);
+  expect([await avisos(page), await avisos(dono)]).toEqual([[], []]);
+
+  await fechar(page, conversa, dia(1), dia(2), 3);
+  await dono.goto("/");
+  await dono.getByRole("button", { name: "Notificações: 1 nova" }).click();
+  await dono.getByRole("link", { name: /Cliente Sino pediu para você confirmar o aluguel/ }).click();
+  await dono.getByRole("button", { name: "Sim, confirmar" }).click();
+  await expect(dono.getByRole("button", { name: "Notificações", exact: true })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Notificações: 1 nova" }).click();
+  await page.getByRole("link", { name: /Dona Sino confirmou o aluguel/ }).click();
+  await expect(page.getByText("Negócio confirmado pelos dois: 3 unidades")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Notificações", exact: true })).toBeVisible();
+});

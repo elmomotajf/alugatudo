@@ -4,6 +4,16 @@ import { HttpError } from "./http";
 const TODAY = "(now() AT TIME ZONE 'America/Sao_Paulo')::date";
 /** Aluguel confirmado que ainda não terminou. Alias esperado: d (conversations). A unidade volta sozinha no dia seguinte ao da devolução. */
 export const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= " + TODAY;
+export const REVIEW_DAYS = 14;
+/** Último dia do aluguel. Negócio antigo, sem datas, conta do dia em que foi confirmado. */
+const END = "coalesce(d.rent_to, (d.deal_at AT TIME ZONE 'America/Sao_Paulo')::date)";
+/** A avaliação abre no dia seguinte à devolução e fica aberta por 14 dias. */
+export const REVIEW_OPEN = `(d.deal_at IS NOT NULL AND ${TODAY} > ${END} AND ${TODAY} <= ${END} + ${REVIEW_DAYS})`;
+export const REVIEW_COLUMNS = `CASE WHEN ${REVIEW_OPEN} THEN 'open' WHEN ${TODAY} > ${END} THEN 'closed' ELSE 'wait' END AS "reviewState",
+  (${END} + 1)::text AS "reviewFrom", (${END} + ${REVIEW_DAYS})::text AS "reviewUntil"`;
+/** Até quando o anúncio não pode ser excluído: durante o aluguel e enquanto o cliente ainda pode avaliar, senão excluir livraria de uma nota ruim. */
+export const HELD_UNTIL = `CASE WHEN ${RENTED} THEN d.rent_to + ${REVIEW_DAYS}
+  WHEN ${REVIEW_OPEN} AND NOT EXISTS (SELECT 1 FROM reviews v WHERE v.conversation_id = d.id AND v.author_id = d.renter_id) THEN ${END} + ${REVIEW_DAYS} END`;
 /** Unidades livres e, quando não sobra nenhuma, o aluguel que termina primeiro. Alias esperado: l (listings). */
 export const STOCK_COLUMNS = `
   greatest(l.quantity - coalesce((SELECT sum(d.rent_units) FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}), 0), 0)::int AS available,

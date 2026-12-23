@@ -9,7 +9,7 @@ import { diff, publicHistory, record, snapshot } from "../listing-history";
 import { personJson, toPerson, type PersonRow } from "../person";
 import { limit, limitByUser } from "../rate-limit";
 import { buildSearch } from "../search";
-import { RENTED, STOCK_COLUMNS } from "../stock";
+import { HELD_UNTIL, RENTED, STOCK_COLUMNS } from "../stock";
 import { deleteImages, photoUrl } from "../storage";
 
 export const listingsRouter = Router();
@@ -185,9 +185,9 @@ listingsRouter.delete("/:id", async (req, res) => {
     const last = await snapshot(db, id, userId);
     if (!last) throw notMine();
     // Trava as conversas: um negócio confirmado neste instante não escapa da conferência.
-    const deals = await rows<{ until: string | null }>(`SELECT CASE WHEN ${RENTED} THEN d.rent_to::text END AS until FROM conversations d WHERE listing_id = $1 FOR UPDATE`, [id], db);
+    const deals = await rows<{ until: string | null }>(`SELECT (${HELD_UNTIL})::text AS until FROM conversations d WHERE listing_id = $1 FOR UPDATE`, [id], db);
     const until = deals.flatMap(d => d.until ?? []).sort().at(-1);
-    if (until) throw new HttpError(409, `Este item está alugado até ${brDate(until)} e só pode ser excluído depois disso. Para tirar do ar, use Pausar.`);
+    if (until) throw new HttpError(409, `Este anúncio tem aluguel em andamento ou avaliação em aberto. Pode ser excluído depois de ${brDate(until)}, ou antes, se o cliente já tiver avaliado. Para tirar do ar, use Pausar.`);
     await record(db, id, userId, "deleted", last.get("title")!.value!, diff(last));
     const images = await rows<{ key: string; thumb_key: string }>("SELECT key, thumb_key FROM images WHERE listing_id = $1", [id], db);
     await db.query("DELETE FROM listings WHERE id = $1", [id]);
@@ -208,7 +208,8 @@ listingsRouter.delete("/:id/favorite", setFavorite(false));
 
 meRouter.get("/listings", async (req, res) => {
   const userId = await requireUser(req);
-  const items = await rows<CardRow>(`SELECT ${cardColumns("$1")}, (SELECT max(d.rent_to)::text FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}) AS "rentedUntil"
+  const items = await rows<CardRow>(`SELECT ${cardColumns("$1")}, (SELECT max(d.rent_to)::text FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}) AS "rentedUntil",
+    (SELECT max(${HELD_UNTIL})::text FROM conversations d WHERE d.listing_id = l.id) AS "heldUntil"
     ${FROM} WHERE l.user_id = $1 ORDER BY l.created_at DESC, l.id DESC`, [userId]);
   res.json({ items: items.map(toCard) });
 });
