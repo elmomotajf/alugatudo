@@ -1,0 +1,41 @@
+# Copia a main deste repositório para elmomotajf/alugatudo a cada push.
+# A Vercel (conta elmomotajf) está ligada a esse repositório e publica a cada commit que chega lá.
+# Precisa do secret MIRROR_TOKEN: um token da conta GitHub elmomotajf com permissão de escrita
+# (Contents: Read and write) só em elmomotajf/alugatudo. Sem ele, o job só avisa e para.
+name: Espelhar no elmomotajf/alugatudo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: espelho-main
+  cancel-in-progress: false
+
+jobs:
+  espelhar:
+    runs-on: ubuntu-latest
+    env:
+      MIRROR_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+    steps:
+      - name: Confere o token
+        id: token
+        run: |
+          if [ -z "$MIRROR_TOKEN" ]; then
+            echo "::warning::Cadastre o secret MIRROR_TOKEN para copiar a main para elmomotajf/alugatudo."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # --force deixa o espelho idêntico a esta main (o primeiro envio substitui o "Initial commit" de lá).
+      - name: Envia a main para elmomotajf/alugatudo
+        if: steps.token.outputs.ok == 'true'
+        run: git push --force "https://elmomotajf:${MIRROR_TOKEN}@github.com/elmomotajf/alugatudo.git" HEAD:refs/heads/main
