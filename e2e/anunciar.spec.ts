@@ -2,6 +2,20 @@ import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { continuar, cpf, criarConta, enviarFoto, foto, publicar } from "./apoio";
 
+test("foto pesada é reduzida no aparelho antes do envio", async ({ page }) => {
+  await criarConta(page);
+  await page.goto("/anunciar");
+  await page.getByRole("button", { name: /^Ferramentas e obra/ }).click();
+  await page.getByLabel("Título").fill("Furadeira de impacto");
+  await continuar(page);
+  const pesada = await sharp({ create: { width: 4000, height: 3000, channels: 3, background: "#000", noise: { type: "gaussian", mean: 128, sigma: 30 } } }).jpeg({ quality: 88 }).toBuffer();
+  expect(pesada.length).toBeGreaterThan(4_500_000);
+  const envio = page.waitForRequest("**/api/uploads");
+  await page.getByLabel("Escolher fotos").setInputFiles({ name: "pesada.jpg", mimeType: "image/jpeg", buffer: pesada });
+  expect(Number((await (await envio).allHeaders())["content-length"])).toBeLessThan(4_000_000);
+  await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+});
+
 test("anuncia do zero: cadastro, categoria, fotos, publicação e edição", async ({ page }) => {
   await page.goto("/anunciar");
   await expect(page).toHaveURL(/\/entrar\?volta=/);

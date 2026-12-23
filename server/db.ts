@@ -1,7 +1,11 @@
+import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
 import { config } from "./config";
+import { connection } from "./db-url";
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+export const pool = new pg.Pool({ ...connection(config.databaseUrl, process.env.DATABASE_CA), max: config.vercel ? 3 : 10, idleTimeoutMillis: config.vercel ? 5000 : 10_000 });
+// Na Vercel, fecha as conexões ociosas antes de a função congelar.
+if (config.vercel) attachDatabasePool(pool);
 // Sem este ouvinte, uma conexão ociosa derrubada pelo banco encerra o processo.
 pool.on("error", err => console.error("conexão ociosa com o banco caiu:", err.message));
 

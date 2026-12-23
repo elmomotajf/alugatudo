@@ -8,7 +8,7 @@ export const COMPANY = {
   privacyOfficer: "Elmo Mota",
   privacyEmail: "contato@mapahospede.com.br",
   securityEmail: "contato@mapahospede.com.br",
-  hosting: "",
+  hosting: "Vercel e Supabase",
 };
 /** Data da versão em vigor. Mude junto com o texto. */
 export const POLICIES_DATE = "23 de dezembro de 2026";

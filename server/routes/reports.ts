@@ -1,17 +1,14 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { reportInput, resolveInput, type Report } from "../../shared/moderation";
 import { requireAdmin, requireUser } from "../auth";
 import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { limit } from "../rate-limit";
 
 export const reportsRouter = Router();
 export const adminRouter = Router();
 
-const limiter = rateLimit({
-  windowMs: 60 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false,
-  message: { error: { message: "Muitas denúncias em pouco tempo. Tente de novo em uma hora." } },
-});
+const limiter = limit("denuncia", 60, 30, "Muitas denúncias em pouco tempo. Tente de novo em uma hora.");
 
 reportsRouter.post("/", limiter, async (req, res) => {
   const userId = await requireUser(req);

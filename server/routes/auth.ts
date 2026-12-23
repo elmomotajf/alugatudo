@@ -1,22 +1,20 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { displayName, newPassword, registerInput } from "../../shared/account";
 import { company } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
 import { currentUserId, endSession, hashPassword, requireUser, sha, startSession, verifyPassword } from "../auth";
+import { background } from "../background";
 import { config } from "../config";
 import { one, pool, tx } from "../db";
 import { HttpError, parse } from "../http";
+import { limit } from "../rate-limit";
 import { sendMail } from "../mail";
 
 export const authRouter = Router();
-const limiter = rateLimit({
-  windowMs: 15 * 60_000, limit: config.authLimit, standardHeaders: true, legacyHeaders: false,
-  message: { error: { message: "Muitas tentativas. Aguarde 15 minutos e tente de novo." } },
-});
+const limiter = limit("auth", 15, config.authLimit, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
 
 const phone = z.union([z.literal("").transform(() => null), phoneSchema]);
 const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1, "Informe a senha").max(200) });
@@ -90,7 +88,7 @@ authRouter.post("/forgot", limiter, (req, res) => {
   const { email } = parse(z.object({ email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)) }), req.body);
   // Responde antes de procurar a conta: nem o texto nem o tempo revelam se o e-mail existe.
   res.json({ ok: true });
-  sendResetLink(email).catch(err => console.error("recuperação de senha:", err));
+  background("recuperação de senha", sendResetLink(email));
 });
 
 authRouter.post("/reset", limiter, async (req, res) => {
@@ -105,12 +103,11 @@ authRouter.post("/reset", limiter, async (req, res) => {
     return one<{ email: string }>("UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING email", [reset.user_id, hash], db);
   });
   res.json({ ok: true });
-  sendMail({ to: user!.email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
+  background("aviso de senha trocada", sendMail({ to: user!.email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
 
 A senha da sua conta no AlugaTudo acabou de ser trocada, e todos os aparelhos foram desconectados.
 
-Se não foi você, crie outra senha agora em ${config.appOrigin}/recuperar-senha e escreva para ${company("securityEmail")}.` })
-    .catch(err => console.error("aviso de senha trocada:", err));
+Se não foi você, crie outra senha agora em ${config.appOrigin}/recuperar-senha e escreva para ${company("securityEmail")}.` }));
 });
 
 export const deleteExpiredTokens = async () => {

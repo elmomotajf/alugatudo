@@ -1,5 +1,4 @@
 import { Router, type Request } from "express";
-import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import type { AccountType } from "../../shared/account";
 import { categoryById, subcategoryById } from "../../shared/categories";
@@ -7,6 +6,7 @@ import { listingInput, searchWords, type ListingCard, type ListingDetail, type S
 import { currentUserId, isAdmin, requireUser } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { limit } from "../rate-limit";
 import { buildSearch } from "../search";
 import { deleteImages, publicUrl } from "../storage";
 
@@ -62,10 +62,7 @@ listingsRouter.get("/:id", async (req, res) => {
 });
 
 // Telefone exige login e tem limite próprio: é o alvo óbvio de robôs de coleta.
-const phoneLimiter = rateLimit({
-  windowMs: 60 * 60_000, limit: 60, standardHeaders: true, legacyHeaders: false,
-  message: { error: { message: "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde." } },
-});
+const phoneLimiter = limit("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
 listingsRouter.get("/:id/phone", phoneLimiter, async (req, res) => {
   const viewer = await requireUser(req);
   const l = await one<{ phone: string | null }>(
@@ -109,10 +106,7 @@ export async function createListing(userId: string, input: Input): Promise<numbe
   });
 }
 
-const publishLimiter = rateLimit({
-  windowMs: 60 * 60_000, limit: 40, standardHeaders: true, legacyHeaders: false,
-  message: { error: { message: "Muitos anúncios em pouco tempo. Tente de novo em uma hora." } },
-});
+const publishLimiter = limit("publicar", 60, 40, "Muitos anúncios em pouco tempo. Tente de novo em uma hora.");
 listingsRouter.post("/", publishLimiter, async (req, res) => {
   const userId = await requireUser(req);
   res.status(201).json({ id: await createListing(userId, parse(listingInput, req.body)) });

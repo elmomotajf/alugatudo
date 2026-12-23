@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.stubEnv("DATABASE_URL", "postgres://nao-usado");
 vi.mock("./db", () => ({ rows: async () => [{ id: 1506500, name: "Santa Izabel do Pará", regionId: "pa-91" }, { id: 1501402, name: "Belém", regionId: "pa-91" }] }));
+vi.mock("./rate-limit", () => ({ limit: () => (_q: unknown, _s: unknown, next: () => void) => next() }));
 const real = globalThis.fetch;
 afterEach(() => vi.unstubAllGlobals());
 

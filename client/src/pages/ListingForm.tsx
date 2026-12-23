@@ -10,6 +10,7 @@ import { CategoryIcon } from "@/components/CategoryIcon";
 import { PlaceButton } from "@/components/PlacePicker";
 import { Alert, Field, formatPhone, invalid, MoneyInput, Spinner } from "@/components/ui";
 import { api, ApiError, uploadPhoto } from "@/lib/api";
+import { shrinkPhoto } from "@/lib/photo";
 import { cityPlace, placeLabel, type Place } from "@/lib/place";
 import { useRequiredUser, useTitle } from "@/lib/session";
 import { listingId, useListing } from "./ListingPage";
@@ -93,8 +94,8 @@ function Photos({ items, setItems, error }: { items: Item[]; setItems: (fn: (v: 
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
           patch(key, { error: /\.hei[cf]$/i.test(file.name) ? "HEIC não é aceito. Salve como JPG" : "Use JPG, PNG ou WebP" }); continue;
         }
-        if (file.size > 12 * 1024 * 1024) { patch(key, { error: "Passa de 12 MB" }); continue; }
-        await uploadPhoto<{ photo: Photo }>(file).then(r => patch(key, { photo: r.photo }), e => patch(key, { error: (e as Error).message }));
+        if (file.size > 40 * 1024 * 1024) { patch(key, { error: "Passa de 40 MB" }); continue; }
+        await shrinkPhoto(file).then(small => uploadPhoto<{ photo: Photo }>(small)).then(r => patch(key, { photo: r.photo }), e => patch(key, { error: (e as Error).message }));
       }
     }));
   }

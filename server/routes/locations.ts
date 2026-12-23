@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { normalize, slugify, type City, type Neighborhood } from "../../shared/listing";
 import cities from "../data/cities.json";
 import { rows } from "../db";
 import { HttpError, parse } from "../http";
+import { limit } from "../rate-limit";
 
 export const locationsRouter = Router();
 
@@ -62,10 +62,7 @@ async function findCity(uf: string, match: (c: City) => boolean) {
 }
 
 // Os serviços de CEP são gratuitos e bloqueiam quem abusa.
-const cepLimiter = rateLimit({
-  windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false,
-  message: { error: { message: "Muitas consultas seguidas. Escolha a cidade manualmente." } },
-});
+const cepLimiter = limit("cep", 1, 20, "Muitas consultas seguidas. Escolha a cidade manualmente.");
 locationsRouter.get("/cep/:cep", cepLimiter, async (req, res) => {
   const cep = String(req.params.cep).replace(/\D/g, "");
   if (cep.length !== 8) throw new HttpError(400, "CEP incompleto.");

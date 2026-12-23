@@ -9,7 +9,8 @@
   "packageManager": "pnpm@10.4.1",
   "scripts": {
     "dev": "concurrently -k -n api,web \"tsx watch server/index.ts\" \"vite\"",
-    "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/server.js",
+    "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/server.js && esbuild server/vercel.ts --platform=node --packages=external --bundle --format=esm --outfile=dist/vercel.js",
+    "build:vercel": "pnpm build && if [ \"$VERCEL_ENV\" = production ]; then pnpm db:migrate; fi",
     "start": "node dist/server.js",
     "check": "tsc --noEmit",
     "test": "vitest run",
@@ -23,6 +24,7 @@
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@tanstack/react-query": "5",
+    "@vercel/functions": "^4.0.7",
     "dotenv": "^18.0.10",
     "express": "5",
     "express-rate-limit": "^8.7.6",

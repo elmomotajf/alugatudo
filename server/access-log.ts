@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { background } from "./background";
 import { config } from "./config";
 import { pool } from "./db";
 
@@ -25,14 +26,14 @@ function sourcePort(req: Request) {
  */
 export function accessLog(req: Request, res: Response, next: NextFunction) {
   const port = sourcePort(req), ip = req.ip ?? null, path = req.originalUrl.split("?")[0]!.slice(0, 120);
-  res.on("finish", () => {
+  // Registrado já no início: na Vercel, o que começa depois da resposta não é esperado.
+  background("registro de acesso", new Promise<void>(done => res.once("close", done)).then(async () => {
     const userId = (res.locals.userId as string | undefined) ?? null, status = res.statusCode;
     const act = !["GET", "HEAD", "OPTIONS"].includes(req.method) || path.endsWith("/phone");
     if ((!act || status >= 400) && repeated(`${ip}|${userId}|${act ? status : "acesso"}`, Date.now())) return;
-    pool.query("INSERT INTO access_logs (ip, port, user_id, action, status) VALUES ($1, $2, $3, $4, $5)",
-      [ip, port, userId, act ? `${req.method} ${path}` : "acesso", status])
-      .catch(err => console.error("registro de acesso não gravado:", err));
-  });
+    await pool.query("INSERT INTO access_logs (ip, port, user_id, action, status) VALUES ($1, $2, $3, $4, $5)",
+      [ip, port, userId, act ? `${req.method} ${path}` : "acesso", status]);
+  }));
   next();
 }
 
