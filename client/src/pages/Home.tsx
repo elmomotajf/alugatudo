@@ -6,7 +6,7 @@ import { CircleHelp, PackageOpen, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrazilMap, useCounts } from "@/components/BrazilMap";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryTile } from "@/components/CategoryIcon";
 import { CategoryStrip } from "@/components/CategoryStrip";
 import { ListingCard } from "@/components/ListingCard";
 import { PlaceButton } from "@/components/PlacePicker";
@@ -66,7 +66,7 @@ export function Home() {
           {CATEGORIES.filter(c => c.id !== "outros").map(c => (
             <li key={c.id}>
               <Link to={href({ categoria: c.id })} className="flex h-full min-h-28 flex-col justify-between gap-4 bg-panel p-4 transition-colors hover:bg-raised focus-visible:-outline-offset-2">
-                <CategoryIcon id={c.id} className="size-8 text-sky" /><span className="font-medium leading-tight">{c.name}</span>
+                <CategoryTile id={c.id} /><span className="font-medium leading-tight">{c.name}</span>
               </Link>
             </li>
           ))}
