@@ -2,10 +2,11 @@ import { deleteOldAccessLogs } from "./access-log";
 import { deleteOldHits } from "./rate-limit";
 import { deleteExpiredTokens } from "./routes/auth";
 import { deleteOldReports } from "./routes/reports";
+import { deleteOldIdentityPhotos } from "./routes/users";
 import { cleanup } from "./routes/uploads";
 
 /** Apaga o que venceu. Uma falha não impede as outras tarefas. */
 export async function runCleanup() {
-  for (const task of [cleanup, deleteOldAccessLogs, deleteOldReports, deleteExpiredTokens, deleteOldHits])
+  for (const task of [cleanup, deleteOldAccessLogs, deleteOldReports, deleteExpiredTokens, deleteOldHits, deleteOldIdentityPhotos])
     await task().catch((err: unknown) => console.error("limpeza falhou:", err));
 }

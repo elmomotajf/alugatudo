@@ -3,12 +3,13 @@ import { CATEGORIES, categoryById, subcategoryById, type AttrDef } from "@shared
 import { PERIODS, searchParams, type SearchResult } from "@shared/listing";
 import { regionById, regionsOf, stateName, ZONES } from "@shared/regions";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, SearchX, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, SearchX, SlidersHorizontal } from "lucide-react";
 import { suggestSearch } from "@shared/search-suggest";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ListingCard } from "@/components/ListingCard";
+import { Pages } from "@/components/Pages";
 import { PlaceButton } from "@/components/PlacePicker";
 import { Alert, Empty, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -207,11 +208,7 @@ export function SearchPage() {
             <ul className={`space-y-3 ${result.isPlaceholderData ? "opacity-60" : ""}`}>{data.items.map(l => <li key={l.id}><ListingCard row listing={l} period={p.periodo} /></li>)}</ul>
           )}
           {data && data.pages > 1 && (
-            <nav aria-label="Páginas" className="mt-8 flex items-center justify-center gap-4">
-              <button type="button" className="btn-ghost" disabled={data.page <= 1} onClick={() => update({ pagina: `${data.page - 1}` }, true)}><ChevronLeft className="size-4" aria-hidden />Anterior</button>
-              <span className="tabular-nums text-muted">{data.page} de {data.pages}</span>
-              <button type="button" className="btn-ghost" disabled={data.page >= data.pages} onClick={() => update({ pagina: `${data.page + 1}` }, true)}>Próxima<ChevronRight className="size-4" aria-hidden /></button>
-            </nav>
+            <Pages page={data.page} pages={data.pages} onPage={n => update({ pagina: `${n}` }, true)} />
           )}
         </section>
       </div>

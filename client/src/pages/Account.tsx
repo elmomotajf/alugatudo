@@ -1,9 +1,11 @@
 import { PASSWORD_HINT } from "@shared/account";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert } from "lucide-react";
+import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { profilePath } from "@/components/Person";
+import { IdentitySettings, PhotoSettings } from "@/components/ProfileSettings";
 import { ConfirmEmail } from "@/components/ConfirmEmail";
 import { Alert, Field, formatPhone, invalid, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
@@ -32,10 +34,10 @@ function Security({ email }: { email: string }) {
 
 function Profile({ user }: { user: SessionUser }) {
   const client = useQueryClient(), navigate = useNavigate();
-  const [name, setName] = useState(user.name), [phone, setPhone] = useState(formatPhone(user.phone ?? ""));
+  const [name, setName] = useState(user.name), [phone, setPhone] = useState(formatPhone(user.phone ?? "")), [bio, setBio] = useState(user.bio ?? "");
   const save = useMutation({
-    mutationFn: () => api<{ user: SessionUser }>("/auth/me", "PATCH", { name, phone }),
-    onSuccess: r => { client.setQueryData(["me"], r.user); },
+    mutationFn: () => api<{ user: SessionUser }>("/auth/me", "PATCH", { name, phone, bio }),
+    onSuccess: r => { client.setQueryData(["me"], r.user); void client.invalidateQueries({ queryKey: ["profile"] }); },
   });
   const logout = useMutation({
     mutationFn: (path: "/auth/logout" | "/auth/logout-all") => api(path, "POST"),
@@ -45,7 +47,9 @@ function Profile({ user }: { user: SessionUser }) {
   const row = "flex min-h-14 w-full items-center gap-3 border-b border-line text-left hover:text-sky";
   return <>
     {!user.emailVerified && <div className="mt-6"><ConfirmEmail user={user} /></div>}
+    <PhotoSettings user={user} />
     <nav aria-label="Sua conta" className="mt-6">
+      <Link to={profilePath(user.id)} className={row}><UserRound className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Ver meu perfil<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       <Link to="/meus-anuncios" className={row}><LayoutList className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Meus anúncios<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       <Link to="/favoritos" className={row}><Heart className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Favoritos<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       {user.admin && <Link to="/moderacao" className={row}><ShieldAlert className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Moderação{user.openReports > 0 && ` (${user.openReports} em aberto)`}<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>}
@@ -57,12 +61,15 @@ function Profile({ user }: { user: SessionUser }) {
         {user.legalName && <div><dt className="inline">Razão social: </dt><dd className="inline text-ink">{user.legalName}</dd></div>}
         {user.document && <div><dt className="inline">{user.accountType === "pj" ? "CNPJ" : "CPF"}: </dt><dd className="inline text-ink">{user.document}</dd></div>}
       </dl>
-      <Field id="name" label={user.accountType === "pj" ? "Nome fantasia" : "Nome"} error={errors.name}><input id="name" autoComplete="name" className="input" value={name} onChange={e => setName(e.target.value)} {...invalid("name", errors.name)} /></Field>
+      <Field id="name" label={user.accountType === "pj" ? "Nome fantasia" : "Nome"} error={errors.name} hint={user.identity === "approved" || user.identity === "pending" ? "Se mudar o nome, será preciso confirmar a identidade de novo." : undefined}><input id="name" autoComplete="name" className="input" value={name} onChange={e => setName(e.target.value)} {...invalid("name", errors.name)} /></Field>
       <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios.">
         <input id="phone" type="tel" autoComplete="tel-national" className="input" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
+      <Field id="bio" label="Sobre você" optional error={errors.bio} hint="Aparece no seu perfil. Não coloque telefone nem endereço.">
+        <textarea id="bio" rows={3} maxLength={500} className="input" value={bio} onChange={e => setBio(e.target.value)} {...invalid("bio", errors.bio)} /></Field>
       {save.isError && <Alert>{save.error.message}</Alert>}
       <div className="flex items-center gap-4"><button className="btn-primary" disabled={save.isPending}>Salvar dados</button><span role="status" className="text-sky">{save.isSuccess && "Dados salvos"}</span></div>
     </form>
+    <IdentitySettings user={user} />
     <Security email={user.email} />
     {logout.isError && <div className="mt-8"><Alert>{logout.error.message}</Alert></div>}
     <div className="mt-8 flex flex-wrap gap-3">

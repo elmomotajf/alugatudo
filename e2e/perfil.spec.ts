@@ -1,0 +1,199 @@
+import { expect, test, type Browser } from "@playwright/test";
+import pg from "pg";
+import sharp from "sharp";
+import { criarConta, foto, publicar, recebidos } from "./apoio";
+
+const url = process.env.E2E_DATABASE_URL ?? "postgres://alugatudo:alugatudo@localhost:5433/alugatudo_test";
+async function sql(text: string, params: unknown[]) {
+  const db = new pg.Client(url);
+  await db.connect();
+  try { return (await db.query(text, params)).rows; } finally { await db.end(); }
+}
+async function pessoa(browser: Browser, nome: string, admin = false) {
+  const page = await (await browser.newContext()).newPage();
+  const email = await criarConta(page, nome);
+  if (admin) await sql("UPDATE users SET is_admin = true WHERE email = $1", [email]);
+  const id = (await (await page.request.get("/api/auth/me")).json()).user.id as string;
+  return { page, email, id };
+}
+const arquivo = async (cor = "#1d4ed8") => ({ name: "foto.jpg", mimeType: "image/jpeg", buffer: await foto(cor, true) });
+const semSobra = (p: import("@playwright/test").Page) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+test("perfil público com foto, texto e anúncios, sem dados privados", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Marina Perfil");
+  const { id, title } = await publicar(dono.page.request);
+  await dono.page.goto("/conta");
+  await dono.page.getByLabel("Escolher foto do perfil").setInputFiles(await arquivo());
+  await expect(dono.page.getByText("Trocar foto")).toBeVisible();
+  await dono.page.getByLabel(/Sobre você/).fill("Alugo ferramentas desde 2019.");
+  await dono.page.getByRole("button", { name: "Salvar dados" }).click();
+  await expect(dono.page.getByText("Dados salvos")).toBeVisible();
+
+  await page.goto(`/anuncio/${id}`);
+  await page.getByRole("link", { name: /Marina Perfil/ }).click();
+  await expect(page).toHaveURL(`/perfil/${dono.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Marina Perfil");
+  await expect(page.getByText("Alugo ferramentas desde 2019.")).toBeVisible();
+  await expect(page.getByText("Ainda sem avaliações")).toBeVisible();
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  expect(await semSobra(page)).toBeLessThanOrEqual(0);
+
+  const corpo = await (await page.request.get(`/api/users/${dono.id}`)).text();
+  expect(corpo).not.toContain(dono.email);
+  expect(corpo).not.toMatch(/document|phone"/);
+  const img = await page.request.get(JSON.parse(corpo).profile.photo);
+  const meta = await sharp(await img.body()).metadata();
+  expect([meta.width, meta.height, meta.exif]).toEqual([320, 320, undefined]);
+
+  await dono.page.getByRole("button", { name: "Remover" }).click();
+  await expect(dono.page.getByText("Colocar foto")).toBeVisible();
+  expect((await page.request.get(`/api/users/${dono.id}/photo`)).status()).toBe(404);
+  for (const ruim of ["abc", "00000000-0000-4000-8000-000000000000"]) expect((await page.request.get(`/api/users/${ruim}`)).status()).toBe(404);
+});
+
+test("identidade: só a moderação vê as fotos, e a decisão as apaga", async ({ browser, page }) => {
+  const mod = await pessoa(browser, "Moderadora", true), nome = `Cliente ${Date.now()}`;
+  const email = await criarConta(page, nome);
+  const eu = (await (await page.request.get("/api/auth/me")).json()).user.id as string;
+  const enviar = async () => {
+    await page.goto("/conta");
+    await page.getByRole("button", { name: "Quero confirmar" }).click();
+    await expect(page.getByRole("button", { name: "Enviar para análise" })).toBeDisabled();
+    await page.getByLabel("Foto do documento").setInputFiles(await arquivo());
+    await expect(page.getByText("Foto recebida")).toHaveCount(1);
+    await page.getByLabel("Foto sua com o documento").setInputFiles(await arquivo("#b91c1c"));
+    await expect(page.getByText("Foto recebida")).toHaveCount(2);
+    await page.getByLabel(/Autorizo a equipe/).check();
+    await page.getByRole("button", { name: "Enviar para análise" }).click();
+    await expect(page.getByText("Recebemos suas fotos")).toBeVisible();
+  };
+  const caso = mod.page.getByRole("article", { name: `Identidade de ${nome}` });
+  await enviar();
+  expect((await page.request.post("/api/profile/identity", { data: { consent: false } })).status()).toBe(400);
+  // Nem o próprio dono, nem visitante, abre as fotos pelo endereço da moderação.
+  expect((await page.request.get(`/api/admin/identities/${eu}/document`)).status()).toBe(403);
+  expect((await page.request.get("/api/admin/identities")).status()).toBe(403);
+
+  await mod.page.goto("/moderacao?situacao=identidades");
+  await expect(caso).toContainText(/CPF \d{3}\.\d{3}\.\d{3}-\d{2}/);
+  await expect.poll(() => caso.getByRole("img").first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100);
+  expect((await mod.page.request.get(`/api/admin/identities/${eu}/selfie`)).headers()["cache-control"]).toBe("no-store");
+  await caso.getByRole("button", { name: "Não confirmar" }).click();
+  await caso.getByLabel("O que a pessoa precisa corrigir").fill("A foto do documento saiu cortada.");
+  await caso.getByRole("button", { name: "Recusar" }).click();
+  await expect(caso).toHaveCount(0);
+  await page.goto("/conta");
+  await expect(page.getByRole("alert")).toContainText("saiu cortada");
+
+  await enviar();
+  await mod.page.reload();
+  await caso.getByRole("button", { name: "Confirmar identidade" }).click();
+  await expect(caso).toHaveCount(0);
+  expect(await sql("SELECT status, document, selfie FROM identity_checks WHERE user_id = $1", [eu])).toEqual([{ status: "approved", document: null, selfie: null }]);
+  expect((await mod.page.request.get(`/api/admin/identities/${eu}/document`)).status()).toBe(404);
+  await expect.poll(async () => (await recebidos(page.request, email)).map(m => m.subject)).toContain("Identidade confirmada no AlugaTudo");
+  await page.goto(`/perfil/${eu}`);
+  await expect(page.getByText("Identidade confirmada")).toBeVisible();
+
+  // Trocar o nome derruba o selo.
+  await page.request.patch("/api/auth/me", { data: { name: "Outro Nome", phone: "", bio: "" } });
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Outro Nome");
+  await expect(page.getByText("Identidade confirmada")).toHaveCount(0);
+
+  // Ninguém aprova a si mesmo.
+  for (const parte of ["document", "selfie"]) expect((await mod.page.request.put(`/api/profile/identity/${parte}`, { data: await foto("#1d4ed8"), headers: { "Content-Type": "image/jpeg" } })).status()).toBe(200);
+  expect((await mod.page.request.post("/api/profile/identity", { data: { consent: true } })).status()).toBe(200);
+  expect((await mod.page.request.post(`/api/admin/identities/${mod.id}`, { data: { action: "approve" } })).status()).toBe(403);
+  expect((await mod.page.request.delete("/api/profile/identity")).status()).toBe(200);
+  expect(await sql("SELECT 1 FROM identity_checks WHERE user_id = $1", [mod.id])).toEqual([]);
+});
+
+test("os dois confirmam o negócio, se avaliam, e a moderação remove avaliação abusiva", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Dono Avaliado"), mod = await pessoa(browser, "Moderador", true);
+  const { id, title } = await publicar(dono.page.request);
+  await criarConta(page, "Cliente Avaliador");
+  const cliente = (await (await page.request.get("/api/auth/me")).json()).user.id as string;
+  await page.goto(`/anuncio/${id}`);
+  const conversa = await page.request.post("/api/conversations", { data: { listingId: id, body: "Quero alugar no sábado." } });
+  expect(conversa.ok()).toBe(true);
+  const [{ id: cid }] = await sql("SELECT id FROM conversations WHERE listing_id = $1", [id]);
+  const avaliar = (p: typeof page, rating = 5) => p.request.post(`/api/conversations/${cid}/review`, { data: { rating, comment: "" } });
+
+  await page.goto(`/conversas/${cid}`);
+  await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  await expect(page.getByText("Esperando Dono Avaliado confirmar")).toBeVisible();
+  // Um lado só não abre a avaliação, nem repetindo; quem está fora da conversa não mexe em nada.
+  expect((await page.request.post(`/api/conversations/${cid}/deal`)).ok()).toBe(true);
+  expect((await avaliar(page)).status()).toBe(409);
+  expect((await avaliar(mod.page)).status()).toBe(404);
+  expect((await mod.page.request.post(`/api/conversations/${cid}/deal`)).status()).toBe(409);
+
+  await dono.page.goto(`/conversas/${cid}`);
+  await dono.page.getByRole("button", { name: "Sim, confirmar" }).click();
+  await expect(dono.page.getByText("Negócio confirmado pelos dois.")).toBeVisible();
+  expect(await semSobra(dono.page)).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: "Avaliar" }).click();
+  await page.locator("label", { hasText: "4 de 5, Bom" }).click();
+  await page.getByLabel(/Conte como foi/).fill("Item em ótimo estado.");
+  await page.getByRole("button", { name: "Enviar avaliação" }).click();
+  await expect(page.getByText("Você já avaliou.")).toBeVisible();
+  expect((await avaliar(page)).status()).toBe(409);
+  expect((await avaliar(dono.page, 9)).status()).toBe(400);
+  expect((await avaliar(dono.page, 1)).status()).toBe(201);
+
+  // Excluir o anúncio não apaga a nota.
+  expect((await dono.page.request.delete(`/api/listings/${id}`)).ok()).toBe(true);
+  await page.goto(`/perfil/${dono.id}`);
+  await expect(page.getByRole("banner").or(page.locator("main")).getByText("4,0")).toBeVisible();
+  await expect(page.getByText("Item em ótimo estado.")).toBeVisible();
+  await expect(page.getByText(`Como anunciante, em ${title}`)).toBeVisible();
+
+  await page.goto(`/perfil/${cliente}`);
+  await page.getByRole("button", { name: "Denunciar avaliação" }).click();
+  await page.getByLabel("Golpe ou pedido suspeito de dinheiro").check();
+  await page.getByLabel(/Conte o que aconteceu/).fill(`Nota injusta ${cid}`);
+  await page.getByRole("button", { name: "Enviar denúncia" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Denúncia recebida");
+  await mod.page.goto("/moderacao");
+  const caso = mod.page.getByRole("article").filter({ hasText: `Nota injusta ${cid}` });
+  await caso.getByRole("button", { name: "Remover avaliação" }).click();
+  await expect(caso).toHaveCount(0);
+  expect((await (await page.request.get(`/api/users/${cliente}`)).json()).profile.reviews).toBe(0);
+});
+
+test("denúncia de perfil chega à moderação", async ({ browser, page }) => {
+  const alvo = await pessoa(browser, `Perfil Falso ${Date.now()}`), mod = await pessoa(browser, "Moderador", true);
+  await criarConta(page);
+  expect((await alvo.page.request.post("/api/reports", { data: { userId: alvo.id, reason: "falso", details: "" } })).status()).toBe(400);
+  expect((await page.request.post("/api/reports", { data: { userId: alvo.id, reason: "falso", details: "" } })).status()).toBe(201);
+  const nome = (await (await page.request.get(`/api/users/${alvo.id}`)).json()).profile.name as string;
+  await mod.page.goto("/moderacao");
+  const caso = mod.page.getByRole("article").filter({ hasText: nome });
+  await caso.getByRole("button", { name: "Suspender conta" }).click();
+  await mod.page.getByLabel("Motivo").fill("Perfil se passa por outra pessoa.");
+  await mod.page.getByRole("dialog").getByRole("button", { name: "Suspender conta" }).click();
+  await expect(caso).toHaveCount(0);
+  expect((await page.request.get(`/api/users/${alvo.id}`)).status()).toBe(404);
+});
+
+test("faixa de categorias passa sozinha, pausa e leva à busca", async ({ page }) => {
+  await page.goto("/");
+  const faixa = page.getByRole("navigation", { name: "Categorias em destaque" });
+  await faixa.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  const x = () => faixa.getByRole("link").first().evaluate(e => e.getBoundingClientRect().x);
+  const antes = await x();
+  await expect.poll(x).toBeLessThan(antes - 5);
+  await faixa.getByRole("button", { name: /Pausar/ }).click();
+  await page.mouse.move(0, 0);
+  const parada = await x();
+  await page.waitForTimeout(400);
+  expect(await x()).toBe(parada);
+  expect(await semSobra(page)).toBeLessThanOrEqual(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(faixa.getByRole("button")).toBeHidden();
+  await faixa.getByRole("link", { name: "Veículos" }).click();
+  await expect(page).toHaveURL(/categoria=veiculos/);
+});

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrazilMap, useCounts } from "@/components/BrazilMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryStrip } from "@/components/CategoryStrip";
 import { ListingCard } from "@/components/ListingCard";
 import { PlaceButton } from "@/components/PlacePicker";
 import { SearchBox } from "@/components/SearchBox";
@@ -44,7 +45,9 @@ export function Home() {
       <div className="mx-auto w-full max-w-lg max-lg:hidden"><BrazilMap value={uf} onPick={pickState} /></div>
     </section>
 
-    <section aria-labelledby="cat" className="border-y border-line bg-panel">
+    <CategoryStrip href={href} />
+
+    <section aria-labelledby="cat">
       <div className="mx-auto max-w-7xl px-4 py-10">
         <h2 id="cat" className="display text-3xl">Categorias</h2>
         <ul className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">

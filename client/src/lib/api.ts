@@ -18,5 +18,5 @@ export function api<T>(path: string, method = "GET", body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   }).catch(offline).then(r => read<T>(r));
 }
-export const uploadPhoto = <T,>(file: Blob) =>
-  fetch("/api/uploads", { method: "POST", headers: { "Content-Type": file.type }, body: file }).catch(offline).then(r => read<T>(r));
+export const uploadPhoto = <T,>(file: Blob, path = "/uploads", method = "POST") =>
+  fetch(`/api${path}`, { method, headers: { "Content-Type": file.type }, body: file }).catch(offline).then(r => read<T>(r));

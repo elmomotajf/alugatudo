@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { ChatMessage, ConversationSummary } from "../../shared/listing";
+import { reviewInput } from "../../shared/profile";
 import { requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { personJson, toPerson, type PersonRow } from "../person";
 import { limitByUser } from "../rate-limit";
 import { photoUrl } from "../storage";
 
@@ -12,7 +14,9 @@ const body = z.object({ body: z.string().trim().min(1, "Escreva uma mensagem").m
 const limiter = limitByUser("chat", 1, 30, "Muitas mensagens seguidas. Espere um minuto.");
 
 const SUMMARY = `
-  SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, o.name AS "otherName",
+  SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, ${personJson("o")} AS person,
+    CASE WHEN c.deal_at IS NOT NULL THEN 'done' WHEN c.deal_by IS NULL THEN 'none' WHEN c.deal_by = $1 THEN 'mine' ELSE 'theirs' END AS deal,
+    EXISTS (SELECT 1 FROM reviews v WHERE v.conversation_id = c.id AND v.author_id = $1) AS reviewed,
     m.body AS "lastMessage", m.created_at AS "lastAt",
     (SELECT thumb_key FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS thumb,
     (SELECT avif FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS "thumbAvif",
@@ -21,8 +25,8 @@ const SUMMARY = `
   JOIN users o ON o.id = CASE WHEN c.owner_id = $1 THEN c.renter_id ELSE c.owner_id END
   JOIN LATERAL (SELECT body, created_at FROM messages WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1) m ON true
   WHERE (c.owner_id = $1 OR c.renter_id = $1)`;
-type SummaryRow = ConversationSummary & { thumbAvif: boolean | null };
-const toSummary = ({ thumbAvif, ...c }: SummaryRow): ConversationSummary => ({ ...c, thumb: c.thumb && photoUrl(c.thumb, thumbAvif === true) });
+type SummaryRow = Omit<ConversationSummary, "other"> & { thumbAvif: boolean | null; person: PersonRow };
+const toSummary = ({ thumbAvif, person, ...c }: SummaryRow): ConversationSummary => ({ ...c, other: toPerson(person), thumb: c.thumb && photoUrl(c.thumb, thumbAvif === true) });
 
 chatRouter.get("/", async (req, res) => {
   const list = await rows<SummaryRow>(`${SUMMARY} ORDER BY m.created_at DESC`, [await requireUser(req)]);
@@ -66,5 +70,34 @@ chatRouter.post("/:id/messages", limiter, async (req, res) => {
      SELECT id, $2, $3 FROM conversations WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) RETURNING id`,
     [idParam(req), userId, input.body]);
   if (!sent) throw new HttpError(404, "Conversa não encontrada.");
+  res.status(201).json({ ok: true });
+});
+
+/** O primeiro a tocar propõe; quando o outro toca, o negócio fica confirmado e os dois podem se avaliar. */
+chatRouter.post("/:id/deal", limiter, async (req, res) => {
+  const userId = await requireVerified(req);
+  const c = await one(
+    `UPDATE conversations SET deal_at = CASE WHEN deal_by <> $2 THEN now() END, deal_by = coalesce(deal_by, $2)
+     WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) AND deal_at IS NULL RETURNING id`, [idParam(req), userId]);
+  if (!c) throw new HttpError(409, "Este negócio já foi confirmado.");
+  res.json({ ok: true });
+});
+chatRouter.delete("/:id/deal", async (req, res) => {
+  const userId = await requireUser(req);
+  await pool.query("UPDATE conversations SET deal_by = NULL WHERE id = $1 AND (owner_id = $2 OR renter_id = $2) AND deal_at IS NULL", [idParam(req), userId]);
+  res.json({ ok: true });
+});
+
+chatRouter.post("/:id/review", limiter, async (req, res) => {
+  const userId = await requireVerified(req), id = idParam(req);
+  const input = parse(reviewInput, req.body);
+  const c = await one<{ deal_at: string | null }>("SELECT deal_at FROM conversations WHERE id = $1 AND (owner_id = $2 OR renter_id = $2)", [id, userId]);
+  if (!c) throw new HttpError(404, "Conversa não encontrada.");
+  if (!c.deal_at) throw new HttpError(409, "A avaliação abre depois que os dois confirmarem o negócio.");
+  const saved = await one(
+    `INSERT INTO reviews (conversation_id, author_id, subject_id, as_owner, listing_title, rating, comment)
+     SELECT c.id, $2, CASE WHEN c.owner_id = $2 THEN c.renter_id ELSE c.owner_id END, c.owner_id <> $2, l.title, $3, $4
+     FROM conversations c JOIN listings l ON l.id = c.listing_id WHERE c.id = $1 ON CONFLICT DO NOTHING RETURNING id`, [id, userId, input.rating, input.comment]);
+  if (!saved) throw new HttpError(409, "Você já avaliou este negócio.");
   res.status(201).json({ ok: true });
 });

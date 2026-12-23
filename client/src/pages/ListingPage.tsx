@@ -1,13 +1,13 @@
 import { Picture } from "../components/Picture";
-import { accountBadge } from "@shared/account";
 import { categoryById, subcategoryById } from "@shared/categories";
 import { brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, type ListingDetail } from "@shared/listing";
 import { regionById, regionsOf, stateName } from "@shared/regions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, PackageX, Pencil, Phone, Share2, ShieldCheck, Truck, UserRound } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, PackageX, Pencil, Phone, Share2, ShieldCheck, Truck } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { FavoriteButton, Thumb, when } from "@/components/ListingCard";
+import { PersonPanel } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
 import { Alert, Empty, Field, formatPhone, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -165,10 +165,7 @@ export function ListingPage() {
               ? <Link to={`${listingPath(l)}/editar`} className="btn-primary w-full"><Pencil className="size-5" aria-hidden />Editar anúncio</Link>
               : <Contact l={l} />}</div>
           </div>
-          <div className="panel flex items-center gap-3 p-4">
-            <span className="flex size-11 items-center justify-center rounded-full bg-raised"><UserRound className="size-5 text-sky" aria-hidden /></span>
-            <p><span className="font-medium">{l.owner.name}</span><span className="block text-sm text-muted">{accountBadge(l.owner.accountType)}, na AlugaTudo desde {new Date(l.owner.since).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</span></p>
-          </div>
+          <PersonPanel p={l.owner} />
           <p className="flex gap-3 px-1 text-sm text-muted"><ShieldCheck className="size-5 shrink-0 text-sky" strokeWidth={1.75} aria-hidden /><span>Veja o item pessoalmente, registre o estado dele em fotos e faça um contrato simples antes de pagar. <Link to="/seguranca" className="link">Mais dicas</Link></span></p>
           {!l.mine && l.status === "active" && <ReportButton target={{ listingId: l.id }} label="Denunciar anúncio" className="w-full text-muted" />}
         </aside>

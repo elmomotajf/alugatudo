@@ -7,7 +7,9 @@ import { Alert, Field, invalid, Modal } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useLoginPath, useSession } from "@/lib/session";
 
-function ReportForm({ target, onClose }: { target: { listingId: number } | { conversationId: number }; onClose: () => void }) {
+type Target = { listingId: number } | { conversationId: number } | { reviewId: number } | { userId: string };
+
+function ReportForm({ target, onClose }: { target: Target; onClose: () => void }) {
   const [reason, setReason] = useState(""), [details, setDetails] = useState("");
   const send = useMutation({ mutationFn: () => api("/reports", "POST", { ...target, reason, details }) });
   const errors = send.error instanceof ApiError ? send.error.fields : {};
@@ -37,7 +39,7 @@ function ReportForm({ target, onClose }: { target: { listingId: number } | { con
   );
 }
 
-export function ReportButton({ target, label, className = "" }: { target: { listingId: number } | { conversationId: number }; label: string; className?: string }) {
+export function ReportButton({ target, label, className = "" }: { target: Target; label: string; className?: string }) {
   const { user } = useSession(), login = useLoginPath(), navigate = useNavigate();
   const [open, setOpen] = useState(false);
   return <>

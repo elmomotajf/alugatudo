@@ -29,7 +29,7 @@ export function accessLog(req: Request, res: Response, next: NextFunction) {
   // Registrado já no início: na Vercel, o que começa depois da resposta não é esperado.
   background("registro de acesso", new Promise<void>(done => res.once("close", done)).then(async () => {
     const userId = (res.locals.userId as string | undefined) ?? null, status = res.statusCode;
-    const act = !["GET", "HEAD", "OPTIONS"].includes(req.method) || path.endsWith("/phone");
+    const act = !["GET", "HEAD", "OPTIONS"].includes(req.method) || path.endsWith("/phone") || path.startsWith("/api/admin/identities/");
     if ((!act || status >= 400) && repeated(`${ip}|${userId}|${act ? status : "acesso"}`, Date.now())) return;
     await pool.query("INSERT INTO access_logs (ip, port, user_id, action, status) VALUES ($1, $2, $3, $4, $5)",
       [ip, port, userId, act ? `${req.method} ${path}` : "acesso", status]);

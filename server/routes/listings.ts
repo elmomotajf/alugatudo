@@ -1,11 +1,11 @@
 import { Router, type Request } from "express";
 import { z } from "zod";
-import type { AccountType } from "../../shared/account";
 import { categoryById, subcategoryById } from "../../shared/categories";
 import { listingInput, searchWords, type ListingCard, type ListingDetail, type SearchResult } from "../../shared/listing";
 import { currentUserId, isAdmin, requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
+import { personJson, toPerson, type PersonRow } from "../person";
 import { limit, limitByUser } from "../rate-limit";
 import { buildSearch } from "../search";
 import { deleteImages, photoUrl } from "../storage";
@@ -44,19 +44,19 @@ listingsRouter.get("/", async (req, res) => {
 
 listingsRouter.get("/:id", async (req, res) => {
   const viewer = await currentUserId(req);
-  const row = await one<CardRow & Omit<ListingDetail, keyof ListingCard | "photos" | "owner" | "mine"> & { ownerId: string; ownerName: string; ownerSince: string; ownerType: AccountType }>(
+  const row = await one<CardRow & Omit<ListingDetail, keyof ListingCard | "photos" | "owner" | "mine"> & { person: PersonRow }>(
     `SELECT ${cardColumns("$2")}, l.description, l.attrs, l.deposit, l.cep, l.phone, l.phone IS NOT NULL AS "hasPhone",
-       u.id AS "ownerId", u.name AS "ownerName", u.created_at AS "ownerSince", u.account_type AS "ownerType"
+       ${personJson("u")} AS person
      ${FROM} JOIN users u ON u.id = l.user_id WHERE l.id = $1`, [idParam(req), viewer]);
-  const mine = Boolean(row && viewer === row.ownerId);
+  const mine = Boolean(row && viewer === row.person.id);
   if (!row || (row.status !== "active" && !mine && !(await isAdmin(viewer)))) throw new HttpError(404, "Este anúncio não está mais disponível.");
   const photos = await rows<{ id: string; key: string; thumb_key: string; avif: boolean }>(
     "SELECT id, key, thumb_key, avif FROM images WHERE listing_id = $1 ORDER BY position", [row.id]);
-  const { ownerId, ownerName, ownerSince, ownerType, cep, phone, ...rest } = row;
+  const { person, cep, phone, ...rest } = row;
   const listing: ListingDetail = {
     ...rest, ...toCard(rest), mine,
     cep: mine ? cep : null, phone: mine ? phone : null,
-    owner: { id: ownerId, name: ownerName, since: ownerSince, accountType: ownerType },
+    owner: toPerson(person),
     photos: photos.map(p => ({ id: p.id, url: photoUrl(p.key, p.avif), thumb: photoUrl(p.thumb_key, p.avif) })),
   };
   res.json({ listing });

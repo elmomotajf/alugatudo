@@ -5,6 +5,8 @@ import { displayName, newPassword, registerInput } from "../../shared/account";
 import { company, POLICIES_DATE } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
+import { bioSchema } from "../../shared/profile";
+import { photoPath } from "../person";
 import { currentUserId, endSession, hashPassword, needsRehash, requireUser, sha, startSession, verifyPassword } from "../auth";
 import { background } from "../background";
 import { config } from "../config";
@@ -25,13 +27,15 @@ const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), pa
 
 async function loadUser(id: string): Promise<SessionUser | undefined> {
   const user = await one<SessionUser>(
-    `SELECT u.id, u.name, u.email, (u.email_verified_at IS NOT NULL OR $2) AS "emailVerified", u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin,
-       CASE WHEN u.is_admin THEN (SELECT count(*)::int FROM reports WHERE outcome IS NULL) ELSE 0 END AS "openReports",
+    `SELECT u.id, u.name, u.email, (u.email_verified_at IS NOT NULL OR $2) AS "emailVerified", u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin, u.bio,
+       (SELECT version FROM user_photos WHERE user_id = u.id) AS photo,
+       (SELECT status FROM identity_checks WHERE user_id = u.id) AS identity, (SELECT note FROM identity_checks WHERE user_id = u.id) AS "identityNote",
+       CASE WHEN u.is_admin THEN (SELECT count(*)::int FROM reports WHERE outcome IS NULL) + (SELECT count(*)::int FROM identity_checks WHERE status = 'pending') ELSE 0 END AS "openReports",
        (SELECT count(*)::int FROM messages m JOIN conversations c ON c.id = m.conversation_id
         WHERE (c.owner_id = u.id OR c.renter_id = u.id) AND m.sender_id <> u.id AND m.read_at IS NULL) AS unread
      FROM users u WHERE u.id = $1`, [id, !config.mail]);
   if (user?.document) user.document = user.accountType === "pj" ? formatCnpj(user.document) : maskCpf(user.document);
-  return user;
+  return user && { ...user, photo: photoPath(user.id, user.photo) };
 }
 
 authRouter.get("/me", async (req, res) => {
@@ -215,7 +219,15 @@ authRouter.post("/logout", async (req, res) => {
 
 authRouter.patch("/me", async (req, res) => {
   const id = await requireUser(req);
-  const body = parse(z.object({ name: displayName, phone }), req.body);
-  await pool.query("UPDATE users SET name = $2, phone = $3 WHERE id = $1", [id, body.name, body.phone]);
+  const body = parse(z.object({ name: displayName, phone, bio: bioSchema }), req.body);
+  await tx(async db => {
+    // O selo garante o nome que foi conferido: outro nome precisa de outra conferência.
+    const before = await one<{ name: string }>("SELECT name FROM users WHERE id = $1 FOR UPDATE", [id], db);
+    if (before!.name !== body.name) {
+      await db.query("UPDATE users SET identity_verified_at = NULL WHERE id = $1", [id]);
+      await db.query("DELETE FROM identity_checks WHERE user_id = $1", [id]);
+    }
+    await db.query("UPDATE users SET name = $2, phone = $3, bio = $4 WHERE id = $1", [id, body.name, body.phone, body.bio]);
+  });
   res.json({ user: await loadUser(id) });
 });

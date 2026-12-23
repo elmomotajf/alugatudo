@@ -4,6 +4,8 @@ import { ChevronLeft, MessagesSquare, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Thumb, when } from "@/components/ListingCard";
+import { Deal } from "@/components/Deal";
+import { Avatar, profilePath } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
 import { Alert, Empty, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -34,14 +36,15 @@ function Thread({ id }: { id: string }) {
   return <>
     <div className="flex items-center gap-3 border-b border-line p-3">
       <Link to="/conversas" aria-label="Voltar às conversas" className="btn px-2 md:hidden"><ChevronLeft /></Link>
-      <Thumb src={c.thumb} category={c.category} className="size-12 rounded-md" />
-      <div className="min-w-0 flex-1"><h1 className="font-semibold">{c.otherName}</h1><Link to={listingPath({ id: c.listingId, title: c.listingTitle })} className="link block truncate text-sm">{c.listingTitle}</Link></div>
+      <Link to={profilePath(c.other.id)} tabIndex={-1} aria-hidden><Avatar name={c.other.name} photo={c.other.photo} /></Link>
+      <div className="min-w-0 flex-1"><h1 className="font-semibold"><Link to={profilePath(c.other.id)} className="hover:underline">{c.other.name}</Link></h1><Link to={listingPath({ id: c.listingId, title: c.listingTitle })} className="link block truncate text-sm">{c.listingTitle}</Link></div>
       <ReportButton target={{ conversationId: c.id }} label="Denunciar" className="shrink-0 px-3 text-sm text-muted" />
     </div>
+    <Deal c={c} />
     <div role="log" aria-label="Mensagens" className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
       {messages.map(m => (
         <div key={m.id} className={`w-fit max-w-[80%] rounded-lg px-3 py-2 ${m.mine ? "ml-auto bg-brand text-white" : "bg-raised"}`}>
-          <p className="whitespace-pre-line break-words"><span className="sr-only">{m.mine ? "Você: " : `${c.otherName}: `}</span>{m.body}</p>
+          <p className="whitespace-pre-line break-words"><span className="sr-only">{m.mine ? "Você: " : `${c.other.name}: `}</span>{m.body}</p>
           <p className={`text-right text-xs ${m.mine ? "text-white" : "text-muted"}`}>{when(m.createdAt)}</p>
         </div>
       ))}
@@ -77,7 +80,7 @@ export function Chat() {
                 <li key={c.id}><Link to={`/conversas/${c.id}`} aria-current={String(c.id) === id ? "page" : undefined}
                   className={`flex gap-3 border-b border-line p-3 hover:bg-raised focus-visible:-outline-offset-2 ${String(c.id) === id ? "bg-raised" : ""}`}>
                   <Thumb src={c.thumb} category={c.category} className="size-14 shrink-0 rounded-md" />
-                  <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate font-medium">{c.otherName}</span><span className="shrink-0 text-sm text-muted">{when(c.lastAt)}</span></span>
+                  <span className="min-w-0 flex-1"><span className="flex justify-between gap-2"><span className="truncate font-medium">{c.other.name}</span><span className="shrink-0 text-sm text-muted">{when(c.lastAt)}</span></span>
                     <span className="block truncate text-sm text-sky">{c.listingTitle}</span>
                     <span className={`block truncate text-sm ${c.unread ? "font-semibold" : "text-muted"}`}>{c.lastMessage}</span></span>
                 </Link></li>

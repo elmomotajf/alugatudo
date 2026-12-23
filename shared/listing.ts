@@ -1,3 +1,4 @@
+import type { IdentityStatus, Person } from "./profile";
 import { z } from "zod";
 import type { AccountType } from "./account";
 import { categoryById, subcategoryById } from "./categories";
@@ -87,6 +88,7 @@ export const searchParams = z.object({
   taxas: opt(z.literal("1")).catch(undefined),
   entrega: opt(z.literal("1")).catch(undefined),
   anunciante: opt(z.enum(["pf", "pj"])).catch(undefined),
+  dono: opt(z.uuid()).catch(undefined),
   ordem: opt(z.enum(["recentes", "menor", "maior"])).catch(undefined),
   pagina: opt(z.coerce.number().int().min(1).max(1000)).catch(undefined),
 });
@@ -104,7 +106,7 @@ export type ListingCard = {
 };
 export type ListingDetail = ListingCard & {
   description: string; attrs: Attrs; deposit: number | null; hasPhone: boolean;
-  photos: Photo[]; owner: { id: string; name: string; since: string; accountType: AccountType }; mine: boolean;
+  photos: Photo[]; owner: Person; mine: boolean;
   /** Só vêm preenchidos para o próprio anunciante. */
   cep: string | null; phone: string | null;
 };
@@ -112,14 +114,16 @@ export type SearchResult = { items: ListingCard[]; total: number; page: number; 
 /** `document` já vem pronto para exibir; o CPF, mascarado. */
 export type SessionUser = {
   id: string; name: string; email: string; emailVerified: boolean; phone: string | null; unread: number;
+  /** Denúncias abertas e identidades por conferir. */
   admin: boolean; openReports: number;
   accountType: AccountType; legalName: string | null; document: string | null;
+  bio: string | null; photo: string | null; identity: IdentityStatus | null; identityNote: string | null;
 };
 export type City = { id: number; name: string; regionId: string };
 export type Neighborhood = { name: string; city: City; count: number };
 export type ConversationSummary = {
   id: number; listingId: number; listingTitle: string; thumb: string | null; category: string;
-  otherName: string; lastMessage: string; lastAt: string; unread: number;
+  other: Person; deal: "none" | "mine" | "theirs" | "done"; reviewed: boolean; lastMessage: string; lastAt: string; unread: number;
 };
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 

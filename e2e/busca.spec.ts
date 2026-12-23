@@ -219,3 +219,24 @@ test("sugestões ajudam quem não sabe o nome certo ou erra a escrita", async ({
   await page.getByRole("main").getByRole("link", { name: "Furadeira" }).click();
   await expect(page).toHaveURL(/q=Furadeira/);
 });
+
+test("busca em páginas, do último postado para o mais antigo", async ({ page }) => {
+  await criarConta(page, "Dono de Muitos");
+  const dono = (await (await page.request.get("/api/auth/me")).json()).user.id;
+  const titulos: string[] = [];
+  for (let i = 0; i < 26; i++) titulos.unshift((await publicar(page.request)).title);
+  await page.goto(`/buscar?dono=${dono}`);
+  const lista = page.getByRole("main").getByRole("article").getByRole("heading");
+  await expect(lista.first()).toHaveText(titulos[0]!);
+  const primeira = await lista.allTextContents();
+  expect(primeira).toEqual(titulos.slice(0, primeira.length));
+  await page.getByRole("button", { name: "Página 2" }).click();
+  await expect(page).toHaveURL(/pagina=2/);
+  await expect(lista).toHaveText(titulos.slice(primeira.length, primeira.length * 2));
+  await expect(page.getByRole("button", { name: "Página 2" })).toHaveAttribute("aria-current", "page");
+
+  // No perfil, a mesma ordem, carregando aos poucos.
+  await page.goto(`/perfil/${dono}`);
+  await page.getByRole("button", { name: "Mostrar mais anúncios" }).click();
+  await expect(lista).toHaveText(titulos.slice(0, Math.min(titulos.length, primeira.length * 2)));
+});

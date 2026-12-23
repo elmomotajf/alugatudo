@@ -19,6 +19,7 @@ import { ListingForm } from "./pages/ListingForm";
 import { ListingPage } from "./pages/ListingPage";
 import { Moderation } from "./pages/Moderation";
 import { ConfirmPage, ForgotPassword, NewPassword } from "./pages/Password";
+import { Profile } from "./pages/Profile";
 import { SearchPage } from "./pages/SearchPage";
 
 const Message = ({ title, children }: { title: string; children: string }) => (
@@ -50,6 +51,7 @@ const router = createBrowserRouter([{
     { path: "/conversas", element: <Chat /> },
     { path: "/conversas/:id", element: <Chat /> },
     { path: "/conta", element: <Account /> },
+    { path: "/perfil/:id", element: <Profile /> },
     { path: "/recuperar-senha", element: <ForgotPassword /> },
     { path: "/confirmar-email", element: <ConfirmPage /> },
     { path: "/nova-senha", element: <NewPassword /> },

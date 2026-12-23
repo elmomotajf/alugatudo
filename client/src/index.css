@@ -38,6 +38,13 @@
   .link { @apply text-sky underline-offset-4 hover:underline; }
 }
 
+/* Faixa de categorias: anda metade da largura, que é uma cópia inteira, e recomeça sem salto. */
+.strip-view { overflow-x: auto; scrollbar-width: none; margin-right: 3rem; }
+.strip-track { display: flex; width: max-content; animation: faixa 60s linear infinite; }
+.strip-view:is(:hover, :active, :focus-within) .strip-track, .strip[data-paused] .strip-track { animation-play-state: paused; }
+@keyframes faixa { to { transform: translateX(-50%); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .strip-copy, .strip-pause { display: none; }
   * { transition: none !important; animation: none !important; }
 }

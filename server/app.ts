@@ -3,6 +3,7 @@ import path from "node:path";
 import express from "express";
 import helmet from "helmet";
 import { brl, mainPrice } from "../shared/listing";
+import { identityAdminRouter, profileRouter, usersRouter } from "./routes/users";
 import { accessLog } from "./access-log";
 import { config } from "./config";
 import { one, pool } from "./db";
@@ -80,6 +81,9 @@ export function createApp() {
   app.use("/api/listings", listingsRouter);
   app.use("/api/me", meRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/users", usersRouter);
+  app.use("/api/profile", profileRouter);
+  app.use("/api/admin/identities", identityAdminRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/conversations", chatRouter);
   app.use("/api", () => { throw new HttpError(404, "Rota não encontrada."); });

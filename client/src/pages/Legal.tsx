@@ -69,25 +69,29 @@ export const Terms = () => (
       <p>Combinem por escrito o período, o valor, a caução, a entrega, o uso permitido e o que acontece em caso de atraso, dano, perda ou desistência. Recomendamos um contrato e fotos do item na saída e na volta. Veja as dicas de <Link className="link" to="/seguranca">Segurança</Link>.</p>
       <p>Quem aluga deve usar o item como combinado e devolvê-lo no prazo e no estado em que recebeu, salvo o desgaste normal.</p>
     </S>
-    <S title="7. Seu conteúdo">
+    <S title="7. Perfil, identidade e avaliações">
+      <p>Use no perfil uma foto que você pode usar e dados verdadeiros. O selo de identidade é opcional: indica que comparamos as fotos enviadas com o cadastro, e não garante a conduta da pessoa nem o negócio.</p>
+      <p>Só quem confirmou o negócio na conversa pode avaliar, uma vez por negócio. A avaliação é pública e deve contar o que aconteceu de verdade. É proibido combinar, comprar ou trocar avaliações, ofender ou divulgar dados pessoais. Podemos remover o que descumprir estas regras, e não removemos uma nota só por ser baixa.</p>
+    </S>
+    <S title="8. Seu conteúdo">
       <p>Os textos e as fotos continuam sendo seus. Você nos autoriza, sem custo, a guardar, adaptar o tamanho e exibir esse conteúdo para fazer o site funcionar e divulgar o próprio anúncio, enquanto ele estiver publicado. Envie só fotos que você tem direito de usar.</p>
       <p>A marca, o visual e o código do AlugaTudo não podem ser usados sem autorização.</p>
     </S>
-    <S title="8. Remoção de anúncios e contas">
+    <S title="9. Remoção de anúncios e contas">
       <p>Podemos retirar anúncios e suspender ou encerrar contas que descumpram estes termos ou a lei, ou que ofereçam risco a outras pessoas. Sempre que possível, diremos o motivo. Para contestar, escreva para {company("securityEmail")}.</p>
-      <p>Para denunciar, use o botão Denunciar no anúncio ou na conversa. Quem não tem conta pode escrever para o mesmo e-mail com o link e o que está errado. Quem foi denunciado não fica sabendo quem denunciou.</p>
+      <p>Para denunciar, use o botão Denunciar no anúncio, na conversa, no perfil ou na avaliação. Quem não tem conta pode escrever para o mesmo e-mail com o link e o que está errado. Quem foi denunciado não fica sabendo quem denunciou.</p>
     </S>
-    <S title="9. Responsabilidades">
+    <S title="10. Responsabilidades">
       <p>Cada parte responde pelo que anuncia, combina e faz. Respondemos pelo funcionamento do site e pelas obrigações que a lei nos atribui. Nada nestes termos afasta direitos garantidos pelo Código de Defesa do Consumidor, pelo Marco Civil da Internet ou por outra lei.</p>
       <p>Trabalhamos para manter o site no ar, mas pode haver interrupções por manutenção, falhas ou serviços de terceiros.</p>
     </S>
-    <S title="10. Mudanças">
+    <S title="11. Mudanças">
       <p>Podemos mudar o site e estes termos. Mudanças relevantes serão avisadas no site antes de valer e não atingem aluguéis já combinados. Se o AlugaTudo passar a cobrar por algum serviço, o preço será mostrado antes, e nada será cobrado sem a sua concordância.</p>
     </S>
-    <S title="11. Lei e foro">
+    <S title="12. Lei e foro">
       <p>Valem as leis do Brasil. O consumidor pode entrar com ação no foro do seu domicílio.</p>
     </S>
-    <S title="12. Contato"><p>Fale com a gente: {company("securityEmail")}. Assuntos de dados pessoais: {company("privacyEmail")}.</p></S>
+    <S title="13. Contato"><p>Fale com a gente: {company("securityEmail")}. Assuntos de dados pessoais: {company("privacyEmail")}.</p></S>
   </Page>
 );
 
@@ -105,21 +109,24 @@ export const Privacy = () => (
         ["Cadastro e acesso", "Nome, e-mail, telefone (opcional), senha, guardada só como código irreversível, e a data e a versão dos termos que você aceitou", "Criar sua conta, confirmar que o e-mail é seu e controlar o acesso", "Execução de contrato (art. 7º, V)"],
         ["CPF ou CNPJ", "CPF da pessoa física; CNPJ, razão social e nome fantasia da empresa", "Limitar a uma conta por documento e desestimular fraudes. Conferimos os dígitos, mas não consultamos a Receita Federal", "Execução de contrato (art. 7º, V) e legítimo interesse (art. 7º, IX)"],
         ["Anúncios", "Título, descrição, fotos, preços, características, cidade, bairro, CEP e telefone de contato", "Publicar o anúncio e mostrá-lo nas buscas. Removemos das fotos os dados ocultos, como a localização do GPS", "Execução de contrato (art. 7º, V)"],
+        ["Perfil", "Foto e texto sobre você, se quiser colocar", "Mostrar quem você é às outras pessoas", "Execução de contrato (art. 7º, V)"],
+        ["Confirmação de identidade (opcional)", "Foto do documento, foto sua com ele, a data da autorização e o resultado", "Conferir que a conta é sua e mostrar o selo no perfil. A conferência é feita por uma pessoa, sem reconhecimento facial", "Consentimento (art. 7º, I)"],
+        ["Negócios e avaliações", "A confirmação do negócio pelos dois lados, a nota, o comentário, o título do anúncio e a data", "Ajudar outras pessoas a escolher com quem negociar", "Legítimo interesse (art. 7º, IX)"],
         ["Conversas e favoritos", "Mensagens, data, hora, leitura e anúncios que você salvou", "Permitir a conversa entre as partes e guardar sua lista", "Execução de contrato (art. 7º, V)"],
         ["Navegação", "Endereço IP e, com sua conta aberta, o identificador da sessão", "Manter você conectado e limitar tentativas repetidas e robôs", "Legítimo interesse (art. 7º, IX)"],
         ["Registros de acesso", "Endereço IP, porta de origem, data, hora, conta e ação feita (por exemplo, entrar ou publicar), sem o conteúdo", "Segurança, apuração de abusos e resposta a ordens judiciais, no prazo de 6 meses do Marco Civil da Internet (Lei nº 12.965/2014, art. 15)", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
-        ["Denúncias", "Quem denunciou, quem foi denunciado, o motivo e uma cópia do anúncio ou das últimas 30 mensagens da conversa", "Analisar golpes e abusos e guardar prova da decisão", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
+        ["Denúncias", "Quem denunciou, quem foi denunciado, o motivo e uma cópia do que foi denunciado: anúncio, perfil, avaliação ou as últimas 30 mensagens da conversa", "Analisar golpes e abusos e guardar prova da decisão", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
         ["Atendimento", "O que você nos enviar por e-mail", "Responder ao seu pedido", "Execução de contrato (art. 7º, V)"],
       ]} />
       <p>Não usamos ferramentas de análise de comportamento, publicidade de terceiros, biometria nem a localização precisa do seu aparelho.</p>
     </S>
     <S title="4. Quem vê os seus dados">
       <List items={[
-        <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta.</>,
+        <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta. No seu perfil, vê também a foto, o texto sobre você, os anúncios ativos, os selos e as avaliações, com o nome de quem avaliou.</>,
         <><strong>Quem tem conta</strong> e pede para ver o telefone recebe o número informado no anúncio. Se preferir, deixe em branco e atenda só pelo chat.</>,
-        <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio. O CPF aparece mascarado até para você.</>,
-        <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
-        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,
+        <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio, salvo a moderação no caso abaixo. O CPF aparece mascarado até para você.</>,
+        <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado e, se você pedir o selo de identidade, vê as fotos enviadas e o número do seu CPF ou CNPJ. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
+        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos dos anúncios, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,
         <><strong>Consulta de CEP:</strong> o CEP digitado é enviado à BrasilAPI e, se preciso, ao ViaCEP, sem nada que identifique você.</>,
         <><strong>Autoridades</strong>, quando a lei ou uma ordem judicial exigir. Os registros de acesso ficam sob sigilo e só são entregues por ordem judicial.</>,
       ]} />
@@ -131,6 +138,10 @@ export const Privacy = () => (
         ["Conta e documento", "Enquanto a conta existir"],
         ["Anúncio, fotos e conversas sobre ele", "Até você excluir o anúncio. A exclusão apaga também as conversas ligadas a ele"],
         ["Fotos enviadas e não publicadas", "Cerca de 1 dia"],
+        ["Foto e texto do perfil", "Até você trocar ou remover. Uma cópia da foto pode ficar até 1 dia na memória dos navegadores"],
+        ["Fotos do documento e do rosto", "Apagadas assim que a análise termina ou quando você desiste. Sem análise, somem em cerca de 30 dias"],
+        ["Resultado da identidade", "Enquanto a conta existir, ou até você mudar o nome"],
+        ["Avaliações", "Enquanto existir a conta de quem foi avaliado, mesmo que o anúncio seja excluído"],
         ["Sessão de acesso", "30 dias, ou até você sair da conta"],
         ["Link para trocar a senha", "1 hora, ou até ser usado"],
         ["Link para confirmar o e-mail", "Cerca de 1 dia"],
@@ -143,7 +154,7 @@ export const Privacy = () => (
       <p>Pela LGPD (art. 18), você pode pedir:</p>
       <List items={["confirmação de que tratamos seus dados e acesso a eles;", "correção do que estiver incompleto, errado ou desatualizado;", "anonimização, bloqueio ou eliminação do que for desnecessário ou irregular;", "portabilidade para outro fornecedor;",
         "informação sobre com quem compartilhamos;", "eliminação dos dados tratados com o seu consentimento, e a revogação dele, quando esse for o caso."]} />
-      <p>Nome e telefone você muda em <Link className="link" to="/conta">Conta</Link>, e exclui anúncios em <Link className="link" to="/meus-anuncios">Meus anúncios</Link>. Para excluir a conta ou fazer outro pedido, escreva para {company("privacyEmail")}. Podemos confirmar sua identidade antes de atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+      <p>Nome, telefone, foto e texto do perfil você muda em <Link className="link" to="/conta">Conta</Link>, e exclui anúncios em <Link className="link" to="/meus-anuncios">Meus anúncios</Link>. Para excluir a conta ou fazer outro pedido, escreva para {company("privacyEmail")}. Podemos confirmar sua identidade antes de atender. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
     </S>
     <S title="8. Cookies"><p>Usamos só o necessário para o site funcionar. Veja a <Link className="link" to="/cookies">Política de Cookies</Link>.</p></S>
     <S title="9. Menores de idade"><p>O AlugaTudo é para maiores de 18 anos. Se soubermos que uma conta é de menor, ela será encerrada e os dados excluídos, salvo o que a lei mandar guardar.</p></S>
@@ -196,7 +207,7 @@ export const Safety = () => (
         ["Não devolução", "O item não volta no prazo", "Use contrato, caução e documento conferido"],
       ]} />
     </S>
-    <S title="Viu algo errado?"><p>Use o botão Denunciar no anúncio ou na conversa. Se não tiver conta, escreva para {company("securityEmail")} com o link do anúncio e o que aconteceu.</p></S>
+    <S title="Viu algo errado?"><p>Use o botão Denunciar no anúncio, na conversa, no perfil ou na avaliação. Se não tiver conta, escreva para {company("securityEmail")} com o link do anúncio e o que aconteceu.</p></S>
     <S title="Se você caiu em um golpe">
       <List ordered items={["Pare a conversa e não envie mais dinheiro nem códigos.", "Guarde imagens das mensagens, do anúncio e dos comprovantes.", "Avise seu banco na hora. Se pagou por Pix, peça a devolução pelo Mecanismo Especial de Devolução (MED).", "Denuncie o anúncio ou a conversa aqui no site.", "Registre um boletim de ocorrência. Na maioria dos estados dá para fazer pela internet."]} />
     </S>

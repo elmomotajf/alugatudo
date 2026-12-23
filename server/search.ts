@@ -39,6 +39,7 @@ export function buildSearch(query: Record<string, unknown>) {
     if (p.bairro) where.push(`lower(l.neighborhood) = lower(${bind(p.bairro)})`);
   } else if (p.regiao) where.push(`c.region_id = ${bind(p.regiao)}`);
   else if (p.uf) where.push(`r.uf = ${bind(p.uf.toLowerCase())}`);
+  if (p.dono) where.push(`l.user_id = ${bind(p.dono)}`);
   if (p.entrega) where.push("l.delivery");
   if (p.anunciante) where.push(`l.user_id IN (SELECT id FROM users WHERE account_type = ${bind(p.anunciante)})`);
 
