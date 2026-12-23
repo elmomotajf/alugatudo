@@ -1,7 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { Request, Response } from "express";
 import { config } from "./config";
+import { HttpError } from "./http";
 
 export const LOCAL_DIR = path.resolve("uploads");
 
@@ -14,7 +16,7 @@ const r2 = config.r2 && new S3Client({
   responseChecksumValidation: "WHEN_REQUIRED",
 });
 
-export const publicUrl = (key: string) => (config.r2 ? `${config.r2.publicUrl}/${key}` : `/uploads/${key}`);
+export const publicUrl = (key: string) => (config.r2 ? `${config.r2.publicUrl ?? "/fotos"}/${key}` : `/uploads/${key}`);
 
 /** Toda foto tem o WebP original e, depois da fila, uma cópia AVIF com o mesmo nome. */
 export const avifKey = (key: string) => key.replace(/\.webp$/, ".avif");
@@ -24,6 +26,17 @@ export async function getImage(key: string): Promise<Buffer> {
   if (!r2) return fs.readFile(path.join(LOCAL_DIR, key));
   const { Body } = await r2.send(new GetObjectCommand({ Bucket: config.r2!.bucket, Key: key }));
   return Buffer.from(await Body!.transformToByteArray());
+}
+
+/** Entrega a foto pelo site quando o bucket não tem endereço público. O cache da Vercel evita buscar de novo a cada visita. */
+export async function sendImage(req: Request<{ file: string }>, res: Response) {
+  const { file } = req.params;
+  if (!/^[0-9a-f-]{36}(-mini)?\.(webp|avif)$/.test(file)) throw new HttpError(404, "Foto não encontrada.");
+  const body = await getImage(`anuncios/${file}`).catch((err: { name?: string }) => {
+    if (err.name === "NoSuchKey") throw new HttpError(404, "Foto não encontrada.");
+    throw err;
+  });
+  res.set("Cache-Control", "public, max-age=86400, s-maxage=604800").type(file.endsWith(".avif") ? "image/avif" : "image/webp").send(body);
 }
 
 export async function putImage(key: string, body: Buffer) {

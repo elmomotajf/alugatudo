@@ -40,7 +40,8 @@ A limpeza do que vence roda de carona nas visitas; não há cron.
 **Outro servidor:** `pnpm build && pnpm db:migrate && NODE_ENV=production pnpm start`. É um servidor só: API e site na mesma porta.
 
 - `APP_ORIGIN` com `https://` e `TRUST_PROXY` com o número de proxies na frente.
-- **R2:** crie o bucket, ligue um Custom Domain (`R2_PUBLIC_URL`) e um token "Object Read & Write".
+- **R2:** crie o bucket, e um token "Object Read & Write". `R2_PUBLIC_URL` é opcional: sem ele (ou com o endereço
+  privado `r2.cloudflarestorage.com`) o site entrega as fotos; com um Custom Domain, elas saem direto do Cloudflare.
   Sem as `R2_*`, produção não aceita fotos. As fotos passam pelo servidor, que as
   converte para WebP em dois tamanhos e remove o GPS; depois da resposta, uma fila no Postgres
   (`server/photo-queue.ts`) cria a versão AVIF, mais leve, e o WebP fica de reserva; o bucket não precisa de CORS.

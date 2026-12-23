@@ -5,7 +5,7 @@ const env = Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, v
 const vercel = Boolean(env.VERCEL);
 const production = env.NODE_ENV === "production" || vercel;
 
-const r2Vars = ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL"] as const;
+const r2Vars = ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"] as const;
 const mailVars = ["RESEND_API_KEY", "MAIL_FROM"] as const;
 const r2Missing: string[] = [...r2Vars.filter(k => !env[k]), ...(env.R2_ENDPOINT || env.R2_ACCOUNT_ID ? [] : ["R2_ACCOUNT_ID"])];
 const mailMissing = mailVars.filter(k => !env[k]);
@@ -15,7 +15,9 @@ if (!env.DATABASE_URL) throw new Error("Falta a variável de ambiente DATABASE_U
 // Sem R2 ou e-mail o site funciona, só com essas partes desligadas e avisadas na tela.
 if (production || r2Vars.some(k => env[k])) if (!hasR2) console.warn(`AVISO: sem o Cloudflare R2. Faltam: ${r2Missing.join(", ")}.`);
 if (production || mailVars.some(k => env[k])) if (!hasMail) console.warn(`AVISO: sem envio de e-mail, ninguém recupera a senha. Faltam: ${mailMissing.join(", ")}.`);
-const publicUrl = env.R2_PUBLIC_URL?.replace(/\/+$/, "") ?? "";
+/** O endereço `r2.cloudflarestorage.com` exige chave e recusa visitantes: com ele, ou sem nenhum, o próprio site entrega as fotos. */
+const r2Url = env.R2_PUBLIC_URL?.replace(/\/+$/, "") ?? "";
+const publicUrl = !r2Url || /\.r2\.cloudflarestorage\.com(?=[:/]|$)/i.test(r2Url) ? null : /^https?:/.test(r2Url) ? r2Url : `https://${r2Url}`;
 
 export const config = {
   production,
@@ -38,6 +40,6 @@ export const config = {
     accessKeyId: env.R2_ACCESS_KEY_ID!,
     secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
     bucket: env.R2_BUCKET!,
-    publicUrl: /^https?:/.test(publicUrl) ? publicUrl : `https://${publicUrl}`,
+    publicUrl,
   } : null,
 };
