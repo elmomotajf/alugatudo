@@ -126,7 +126,7 @@ export const Privacy = () => (
     <S title="4. Quem vê os seus dados">
       <List items={[
         <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta. No seu perfil, vê também a foto, o texto sobre você, os anúncios ativos, os selos e as avaliações, com o nome de quem avaliou.</>,
-        <><strong>Quem já mandou mensagem</strong> sobre o seu anúncio pode ver o telefone informado nele. Se preferir, deixe em branco e atenda só pelo chat.</>,
+        <><strong>Quem confirmou o aluguel com você</strong>, na conversa sobre o anúncio, pode ver o telefone informado nele. Antes de os dois confirmarem, ninguém vê. Se preferir, deixe em branco e atenda só pelo chat.</>,
         <><strong>As alterações do anúncio</strong> ficam visíveis nele, com data e valor anterior. O texto anterior da descrição aparece só para quem já mandou mensagem. Mudanças de telefone e CEP só a moderação vê.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio, salvo a moderação no caso abaixo. O CPF aparece mascarado até para você.</>,
         <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado e, se você pedir o selo de identidade, vê as fotos enviadas e o número do seu CPF ou CNPJ. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,

@@ -46,7 +46,7 @@ export function contactProblem(input: string): string | null {
   if (/\bchave\s*(?:do\s*|de\s*)?pix\b|\bpix\s*[:=]|\bmeu pix\b|\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/.test(text)) return "Tire a chave Pix deste texto";
   if (hasDocument(text)) return "Tire o CPF ou CNPJ deste texto";
   if (/https?:|\bwww\.|\bwa\.me\b|\bt\.me\b|\b[\w-]{2,}\.(?:com|net|org|app|site|online|link|me)(?:\.br)?\b(?!\w)/.test(text)) return "Tire o link deste texto";
-  if (hasPhone(text)) return "Tire o telefone deste texto. Ele aparece para quem começar uma conversa com você";
+  if (hasPhone(text)) return "Tire o telefone deste texto. O do anúncio aparece quando os dois confirmarem o aluguel";
   if (/(?:^|[\s:(])@[a-z0-9_.]{3,}/.test(text)) return "Tire o nome de rede social deste texto";
   return null;
 }

@@ -51,7 +51,7 @@ listingsRouter.get("/:id", async (req, res) => {
   const row = await one<CardRow & Omit<ListingDetail, keyof ListingCard | "photos" | "owner" | "mine"> & { person: PersonRow }>(
     `SELECT ${cardColumns("$2")}, l.description, l.attrs, l.deposit, l.cep, l.phone, l.phone IS NOT NULL AS "hasPhone",
        (SELECT max(e.created_at) FROM listing_events e WHERE e.listing_id = l.id AND e.action = 'edited' AND EXISTS (SELECT 1 FROM jsonb_array_elements(e.changes) x WHERE x->>'field' NOT IN ('phone', 'cep'))) AS "editedAt",
-       EXISTS (SELECT 1 FROM conversations t WHERE t.listing_id = l.id AND t.renter_id = $2) AS talking,
+       EXISTS (SELECT 1 FROM conversations t WHERE t.listing_id = l.id AND t.renter_id = $2 AND t.deal_at IS NOT NULL) AS dealt,
        ${personJson("u")} AS person
      ${FROM} JOIN users u ON u.id = l.user_id WHERE l.id = $1`, [idParam(req), viewer]);
   const mine = Boolean(row && viewer === row.person.id);
@@ -68,15 +68,15 @@ listingsRouter.get("/:id", async (req, res) => {
   res.json({ listing });
 });
 
-// Só para quem já começou a conversa sobre o anúncio, e com limite próprio: é o alvo óbvio de robôs de coleta.
+// Só depois de os dois confirmarem o aluguel na conversa. Continua valendo com o anúncio pausado: é comum pausar o que acabou de alugar.
 const phoneLimiter = limit("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
 const phoneUserLimiter = limitByUser("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
 listingsRouter.get("/:id/phone", phoneLimiter, phoneUserLimiter, async (req, res) => {
   const viewer = await requireVerified(req);
   const l = await one<{ phone: string | null; allowed: boolean }>(
-    `SELECT phone, user_id = $2 OR EXISTS (SELECT 1 FROM conversations c WHERE c.listing_id = listings.id AND c.renter_id = $2) AS allowed
-     FROM listings WHERE id = $1 AND (status = 'active' OR user_id = $2)`, [idParam(req), viewer]);
-  if (l && !l.allowed) throw new HttpError(403, "Mande uma mensagem ao anunciante primeiro. Depois o WhatsApp aparece para você.");
+    `SELECT phone, user_id = $2 OR EXISTS (SELECT 1 FROM conversations c WHERE c.listing_id = listings.id AND c.renter_id = $2 AND c.deal_at IS NOT NULL) AS allowed
+     FROM listings WHERE id = $1 AND (status <> 'removed' OR user_id = $2)`, [idParam(req), viewer]);
+  if (l && !l.allowed) throw new HttpError(403, "O WhatsApp aparece quando você e o anunciante confirmarem o aluguel na conversa.");
   if (!l?.phone) throw new HttpError(404, "Este anunciante atende só pelo chat.");
   res.json({ phone: l.phone });
 });

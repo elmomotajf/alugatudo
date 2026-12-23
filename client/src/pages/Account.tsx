@@ -66,7 +66,7 @@ function Profile({ user }: { user: SessionUser }) {
         {user.document && <div><dt className="inline">{user.accountType === "pj" ? "CNPJ" : "CPF"}: </dt><dd className="inline text-ink">{user.document}</dd></div>}
       </dl>
       <p className="text-sm text-muted">Estes dados não mudam por aqui. Se algum estiver errado, escreva para {company("privacyEmail")}.</p>
-      <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios. Lá, só aparece para quem já mandou mensagem para você.">
+      <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios. Lá, só aparece para quem confirmar o aluguel com você.">
         <input id="phone" type="tel" autoComplete="tel-national" className="input" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
       <Field id="bio" label="Sobre você" optional error={bioError} hint="Aparece no seu perfil. Telefone, chave Pix, e-mail e links são bloqueados.">
         <textarea id="bio" rows={3} maxLength={500} className="input" value={bio} onChange={e => setBio(e.target.value)} {...invalid("bio", bioError)} /></Field>

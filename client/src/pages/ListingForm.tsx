@@ -294,7 +294,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
     </div>
   );
   const phoneField = (
-    <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Aparece só para quem já mandou mensagem pelo seu anúncio. Deixe em branco para atender só pelo chat.">
+    <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Aparece só para quem confirmar o aluguel com você na conversa. Deixe em branco para atender só pelo chat.">
       <input id="phone" type="tel" autoComplete="tel-national" placeholder="(00) 00000-0000" className="input" value={d.phone ?? ""} onChange={e => set("phone", formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
   );
   const problems = <>

@@ -17,7 +17,7 @@ const limiter = limitByUser("chat", 1, 30, "Muitas mensagens seguidas. Espere um
 const SUMMARY = `
   SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, ${personJson("o")} AS person,
     CASE WHEN c.deal_at IS NOT NULL THEN 'done' WHEN c.deal_by IS NULL THEN 'none' WHEN c.deal_by = $1 THEN 'mine' ELSE 'theirs' END AS deal, c.rent_from::text AS "rentFrom", c.rent_to::text AS "rentTo",
-    c.renter_id = $1 AND l.status = 'active' AND l.phone IS NOT NULL AS "hasPhone",
+    c.renter_id = $1 AND l.status <> 'removed' AND l.phone IS NOT NULL AS "hasPhone",
     CASE WHEN c.renter_id = $1 THEN ARRAY(SELECT DISTINCT x->>'label' FROM listing_events e, jsonb_array_elements(e.changes) x
       WHERE e.listing_id = l.id AND e.action = 'edited' AND x->>'field' NOT IN ('phone', 'cep')
         AND e.created_at > (SELECT min(created_at) FROM messages WHERE conversation_id = c.id) ORDER BY 1) ELSE '{}' END AS changed,
