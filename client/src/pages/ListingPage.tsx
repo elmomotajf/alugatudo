@@ -11,7 +11,7 @@ import { PersonPanel } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
 import { HistoryButton } from "@/components/ListingHistory";
 import { PhoneReveal } from "@/components/PhoneReveal";
-import { Alert, Empty, Field, Spinner } from "@/components/ui";
+import { Alert, Empty, Field, isoToday, Spinner, UnitsInput } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoginPath, useSession, useTitle } from "@/lib/session";
 
@@ -43,17 +43,18 @@ function Gallery({ l }: { l: ListingDetail }) {
   );
 }
 
-const isoToday = () => new Date().toLocaleDateString("en-CA");
-
 function Contact({ l }: { l: ListingDetail }) {
   const { user } = useSession();
   const login = useLoginPath(), navigate = useNavigate(), client = useQueryClient();
-  const [from, setFrom] = useState(""), [to, setTo] = useState("");
+  const [from, setFrom] = useState(isoToday), [to, setTo] = useState("");
   const [custom, setCustom] = useState<string>();
+  const [typed, setTyped] = useState("1");
+  const many = l.quantity > 1, units = many ? Number(typed) : 1, enough = units >= 1;
   const days = from && to ? Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)) : 0;
   const valid = Boolean(days && to >= from);
-  const total = valid ? estimate(l, days) : null;
-  const text = custom ?? (valid ? `Olá! Tenho interesse em alugar de ${brDate(from)} a ${brDate(to)}. Está disponível?` : "Olá! Tenho interesse em alugar. Está disponível?");
+  const unit = valid && enough ? estimate(l, days) : null, total = unit && unit * units;
+  const what = many && enough ? ` ${units.toLocaleString("pt-BR")} ${units === 1 ? "unidade" : "unidades"}` : "";
+  const text = custom ?? (valid ? `Olá! Tenho interesse em alugar${what} de ${brDate(from)} a ${brDate(to)}. Está disponível?` : `Olá! Tenho interesse em alugar${what}. Está disponível?`);
 
   const send = useMutation({
     mutationFn: () => api<{ id: number }>("/conversations", "POST", { listingId: l.id, body: text }),
@@ -66,9 +67,12 @@ function Contact({ l }: { l: ListingDetail }) {
         <Field id="retirada" label={l.category === "imoveis" ? "Entrada" : "Retirada"}><input id="retirada" type="date" min={isoToday()} value={from} onChange={e => { setFrom(e.target.value); if (to && to < e.target.value) setTo(""); }} className="input" /></Field>
         <Field id="devolucao" label={l.category === "imoveis" ? "Saída" : "Devolução"}><input id="devolucao" type="date" min={from || isoToday()} value={to} onChange={e => setTo(e.target.value)} className="input" /></Field>
       </div>
+      {many && <Field id="quantas" label="Quantidade"
+        hint={`No máximo ${l.quantity.toLocaleString("pt-BR")}${l.available < l.quantity ? `, e ${l.available.toLocaleString("pt-BR")} ${l.available === 1 ? "está livre" : "estão livres"} agora` : ""}.`}>
+        <UnitsInput id="quantas" max={l.quantity} value={typed} onChange={setTyped} /></Field>}
       {total !== null && (
         <p data-testid="estimativa" className="flex items-baseline justify-between gap-3 border-y border-line py-3">
-          <span>{days} {days === 1 ? "diária" : "diárias"}<span className="block text-sm text-muted">Estimativa por unidade{l.deposit ? ", sem a caução" : ""}{l.condoFee || l.iptu ? ", sem condomínio e IPTU" : ""}</span></span>
+          <span>{days} {days === 1 ? "diária" : "diárias"}{many && `, ${units.toLocaleString("pt-BR")} ${units === 1 ? "unidade" : "unidades"}`}<span className="block text-sm text-muted">{units > 1 && unit ? `${brl(unit)} por unidade` : "Estimativa"}{l.deposit ? ", sem a caução" : ""}{l.condoFee || l.iptu ? ", sem condomínio e IPTU" : ""}</span></span>
           <strong className="text-xl tabular-nums">{brl(total)}</strong>
         </p>
       )}
@@ -159,12 +163,12 @@ export function ListingPage() {
         </div>
         <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <div className="panel p-5">
-            <p className="text-3xl font-semibold tabular-nums">{brl(main.cents)}<span className="text-lg font-normal text-muted">/{main.label}</span></p>
+            <p className="text-3xl font-semibold tabular-nums">{brl(main.cents)}<span className="text-lg font-normal text-muted">/{main.label}{l.quantity > 1 && " por unidade"}</span></p>
             <dl className="mt-3 text-muted">
               {PERIODS.filter(p => l[p.field] && p.label !== main.label).map(p => <div key={p.id} className="flex justify-between py-1"><dt>Por {p.label}</dt><dd className="tabular-nums text-ink">{brl(l[p.field]!)}</dd></div>)}
               {([["Condomínio", l.condoFee], ["IPTU por mês", l.iptu]] as const).map(([k, v]) => v && <div key={k} className="flex justify-between py-1"><dt>{k}</dt><dd className="tabular-nums text-ink">{brl(v)}</dd></div>)}
               {monthlyTotal(l) && <div className="my-1 flex justify-between border-y border-line py-2 font-semibold text-ink"><dt>Total previsto por mês</dt><dd className="tabular-nums">{brl(monthlyTotal(l)!)}</dd></div>}
-              {l.deposit && <div className="flex justify-between py-1"><dt>Caução</dt><dd className="tabular-nums text-ink">{brl(l.deposit)}</dd></div>}
+              {l.deposit && <div className="flex justify-between py-1"><dt>Caução (garantia)</dt><dd className="tabular-nums text-ink">{brl(l.deposit)}</dd></div>}
             </dl>
             {l.category !== "imoveis" && <p className="mt-2 flex items-center gap-2 text-sm"><Truck className="size-4 text-sky" strokeWidth={1.75} aria-hidden />{l.delivery ? "Entrega no local, a combinar" : "Retirada com o anunciante"}</p>}
             {stockLabel(l) && <p className="mt-3 border-t border-line pt-3 text-sky">{stockLabel(l)}{!l.available && !l.mine && <span className="block text-sm text-muted">Você pode combinar outra data com o anunciante.</span>}</p>}

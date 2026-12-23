@@ -139,6 +139,7 @@ test("página aberta desde antes de uma publicação pede para recarregar", asyn
   await page.route(url => url.pathname === "/", r => r.fulfill({ contentType: "text/html", body: '<script src="/assets/index-nova.js"></script>' }));
   await criar.click();
   await expect(page.getByRole("alert")).toContainText("Recarregue a página");
+  await expect(page.getByRole("button", { name: "Recarregar" })).toBeVisible();
 });
 
 test("não dá para pedir vários e-mails de confirmação seguidos", async ({ page }) => {
@@ -161,4 +162,22 @@ test("não dá para pedir vários e-mails de confirmação seguidos", async ({ p
   const trocas = await Promise.all([1, 2, 3].map(() => page.request.post("/api/auth/confirm/send", { data: { email: certo } })));
   expect(trocas.map(r => r.status()).sort()).toEqual([200, 429, 429]);
   expect(await recebidos(page.request, certo)).toHaveLength(1);
+});
+
+test("trocar de página depois de uma publicação já carrega a versão nova", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/entrar");
+  await page.evaluate(() => { document.title = "x"; (window as unknown as { antiga: boolean }).antiga = true; });
+  const antiga = () => page.evaluate(() => (window as unknown as { antiga?: boolean }).antiga === true).catch(() => true);
+  // Sem publicação nova, trocar de página não recarrega.
+  await page.clock.fastForward(120_000);
+  await page.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await antiga()).toBe(true);
+  await page.route(url => url.pathname === "/", r => r.fulfill({ contentType: "text/html", body: '<script src="/assets/index-nova.js"></script>' }));
+  await page.clock.fastForward(120_000);
+  await page.getByRole("link", { name: "Voltar para entrar" }).click();
+  await expect.poll(antiga).toBe(false);
+  await expect(page).toHaveURL(/\/entrar$/);
 });

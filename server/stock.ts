@@ -1,12 +1,19 @@
 import { one, type Db } from "./db";
 import { HttpError } from "./http";
 
+const TODAY = "(now() AT TIME ZONE 'America/Sao_Paulo')::date";
 /** Aluguel confirmado que ainda não terminou. Alias esperado: d (conversations). A unidade volta sozinha no dia seguinte ao da devolução. */
-export const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= (now() AT TIME ZONE 'America/Sao_Paulo')::date";
+export const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= " + TODAY;
 /** Unidades livres e, quando não sobra nenhuma, o aluguel que termina primeiro. Alias esperado: l (listings). */
 export const STOCK_COLUMNS = `
   greatest(l.quantity - coalesce((SELECT sum(d.rent_units) FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}), 0), 0)::int AS available,
   (SELECT json_build_object('from', d.rent_from, 'to', d.rent_to) FROM conversations d WHERE d.listing_id = l.id AND ${RENTED} ORDER BY d.rent_to, d.id LIMIT 1) AS "nextRental"`;
+
+/** Só para quem propõe: confirmar no dia seguinte uma retirada combinada para ontem continua valendo. */
+export async function requireFuture(db: Db, from: string) {
+  if (await one(`SELECT 1 WHERE $1::date < ${TODAY}`, [from], db))
+    throw new HttpError(400, "Confira os campos destacados.", { from: "A retirada começa a partir de hoje" });
+}
 
 /**
  * Trava o anúncio e confere se há unidades no período: dois aluguéis confirmados juntos não podem levar a mesma cadeira.

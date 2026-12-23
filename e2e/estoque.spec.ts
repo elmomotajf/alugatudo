@@ -20,11 +20,14 @@ test("alugar 5 de 10 deixa o anúncio no ar com 5", async ({ browser, page }) =>
 
   await page.goto(`/conversas/${conversa}`);
   await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  // A retirada já vem com o dia de hoje e não aceita dia passado; o campo não passa do total publicado.
+  await expect(page.getByLabel("Retirada")).toHaveValue(await page.getByLabel("Retirada").getAttribute("min") ?? "");
+  expect(await fechar(page, conversa, dia(-3), dia(3), 1)).toBe(400);
+  expect(await fechar(page, conversa, dia(0), dia(3), 11)).toBe(409);
   await page.getByLabel("Retirada").fill(dia(0));
   await page.getByLabel("Devolução").fill(dia(3));
   await page.getByLabel("Unidades").fill("11");
-  await page.getByRole("button", { name: "Enviar para confirmar" }).click();
-  await expect(page.getByText("só há 10 unidades livres")).toBeVisible();
+  await expect(page.getByLabel("Unidades")).toHaveValue("10");
   await page.getByLabel("Unidades").fill("5");
   await page.getByRole("button", { name: "Enviar para confirmar" }).click();
   await expect(page.getByText("Esperando Dona Festas confirmar o negócio: 5 unidades")).toBeVisible();
@@ -56,6 +59,31 @@ test("alugar 5 de 10 deixa o anúncio no ar com 5", async ({ browser, page }) =>
   await expect(page.getByRole("article")).toContainText("Tudo alugado. Primeira devolução em");
   await dono.goto("/meus-anuncios");
   await expect(dono.getByText("Tudo alugado. Primeira devolução em")).toBeVisible();
+});
+
+test("na página do anúncio dá para escolher a quantidade, até o que o anunciante tem", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Dona Cadeiras");
+  const { id } = await publicar(dono.request, { quantity: 10, priceDay: 2000, priceWeek: null });
+  const { id: unico } = await publicar(dono.request);
+  await criarConta(page, "Cliente Quantidade");
+  await page.goto(`/anuncio/${unico}`);
+  await expect(page.getByLabel("Retirada")).toBeVisible();
+  await expect(page.getByLabel("Quantidade")).toHaveCount(0);
+
+  await page.goto(`/anuncio/${id}`);
+  await expect(page.getByText("No máximo 10.")).toBeVisible();
+  await expect(page.getByText("/dia por unidade")).toBeVisible();
+  await page.getByLabel("Retirada").fill(dia(1));
+  await page.getByLabel("Devolução").fill(dia(3));
+  await page.getByLabel("Quantidade").fill("5");
+  await expect(page.getByTestId("estimativa")).toContainText("2 diárias, 5 unidades");
+  await expect(page.getByTestId("estimativa")).toContainText(/R\$\s200/);
+  await expect(page.getByLabel("Mensagem")).toHaveValue(/alugar 5 unidades de/);
+  await page.getByLabel("Quantidade").fill("11");
+  await expect(page.getByLabel("Quantidade")).toHaveValue("10");
+  await page.getByLabel("Quantidade").fill("5");
+  await page.getByRole("button", { name: "Enviar mensagem" }).click();
+  await expect(page.getByRole("log")).toContainText("alugar 5 unidades de");
 });
 
 test("dois clientes não levam a mesma unidade, mesmo confirmando juntos", async ({ browser }) => {

@@ -1,7 +1,8 @@
 import { CircleHelp, CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SearchBox } from "@/components/SearchBox";
+import { outdated } from "@/lib/api";
 import { loadPlace, placeParams } from "@/lib/place";
 import { useSession } from "@/lib/session";
 
@@ -48,6 +49,13 @@ function BottomLink({ to, icon: Icon, label, badge }: { to: string; icon: Lucide
 export function Layout() {
   const { user, loading } = useSession();
   const { pathname, search } = useLocation();
+  const checked = useRef(Date.now());
+  // Ao trocar de página, quem ficou com o site aberto durante uma publicação passa para a versão nova. É o momento em que nada digitado se perde.
+  useEffect(() => {
+    if (Date.now() - checked.current < 60_000) return;
+    checked.current = Date.now();
+    void outdated().then(old => { if (old) location.reload(); });
+  }, [pathname]);
   // No passo a passo de anunciar, o rodapé é a barra de progresso com Voltar e Continuar.
   const wizard = pathname === "/anunciar" && search.includes("etapa=");
   const nav = "hidden min-h-11 items-center gap-2 rounded-md px-3 hover:bg-raised lg:flex";

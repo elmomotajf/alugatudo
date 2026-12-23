@@ -10,6 +10,7 @@ test("recupera a senha pelo link do e-mail, que funciona uma vez e derruba as se
   const p = await outro.newPage();
   await p.goto("/entrar");
   await p.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(p.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
   await p.getByLabel("E-mail").fill(email.toUpperCase());
   await p.getByRole("button", { name: "Enviar link" }).click();
   await expect(p.getByRole("status")).toContainText("chega em alguns minutos");

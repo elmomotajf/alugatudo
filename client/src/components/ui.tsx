@@ -1,5 +1,6 @@
 import { LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { OUTDATED } from "@/lib/api";
 
 export const Spinner = ({ label = "Carregando" }: { label?: string }) => (
   <div role="status" className="flex items-center justify-center gap-2 py-16 text-muted">
@@ -8,7 +9,8 @@ export const Spinner = ({ label = "Carregando" }: { label?: string }) => (
 );
 
 export const Alert = ({ children }: { children: ReactNode }) => (
-  <p role="alert" className="rounded-md border border-danger/50 bg-danger/10 px-3 py-2 text-danger">{children}</p>
+  <p role="alert" className="rounded-md border border-danger/50 bg-danger/10 px-3 py-2 text-danger">{children}
+    {children === OUTDATED && <button type="button" className="btn-ghost mt-2 flex" onClick={() => location.reload()}>Recarregar</button>}</p>
 );
 
 export function Empty({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) {
@@ -55,6 +57,15 @@ export function Field({ id, label, error, hint, optional, children }: {
 }
 export const invalid = (id: string, error?: string) =>
   error ? { "aria-invalid": true as const, "aria-describedby": `${id}-erro` } : {};
+
+/** Hoje, no aparelho da pessoa, em AAAA-MM-DD. */
+export const isoToday = () => new Date().toLocaleDateString("en-CA");
+
+/** Quantidade de unidades: não passa do que o anunciante tem, mesmo digitando. */
+export function UnitsInput({ id, max, value, onChange, error }: { id: string; max: number; value: string; onChange: (v: string) => void; error?: string }) {
+  return <input id={id} type="number" inputMode="numeric" min={1} max={max} step={1} required className="input" value={value}
+    onChange={e => { const v = e.target.value.replace(/\D/g, ""); onChange(v && String(Math.min(Number(v), max))); }} {...invalid(id, error)} />;
+}
 
 /** Dinheiro em centavos: digitar 1, 5, 0 vira 0,01 → 0,15 → 1,50, como nos apps de banco. */
 export function MoneyInput({ id, value, onChange, error, label }: {

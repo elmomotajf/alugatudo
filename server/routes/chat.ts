@@ -8,7 +8,7 @@ import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
 import { personJson, toPerson, type PersonRow } from "../person";
 import { limitByUser } from "../rate-limit";
-import { requireStock } from "../stock";
+import { requireFuture, requireStock } from "../stock";
 import { photoUrl } from "../storage";
 
 export const chatRouter = Router();
@@ -95,6 +95,7 @@ chatRouter.post("/:id/deal", limiter, async (req, res) => {
     if (c.done) throw new HttpError(409, "Este negócio já foi confirmado.");
     const confirming = c.deal_by !== null && c.deal_by !== userId;
     if (confirming && (c.from !== p.from || c.to !== p.to || c.units !== p.units)) throw new HttpError(409, "O combinado mudou. Confira de novo antes de confirmar.");
+    if (!confirming) await requireFuture(db, p.from);
     await requireStock(db, l.id, id, p);
     await db.query("UPDATE conversations SET deal_by = coalesce(deal_by, $2), rent_from = $3, rent_to = $4, deal_at = CASE WHEN $5 THEN now() END, rent_units = $6 WHERE id = $1", [id, userId, p.from, p.to, confirming, p.units]);
   });
