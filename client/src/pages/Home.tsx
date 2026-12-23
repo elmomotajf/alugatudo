@@ -1,4 +1,3 @@
-import { CATEGORIES } from "@shared/categories";
 import type { SearchResult } from "@shared/listing";
 import { regionsOf, STATES, stateName } from "@shared/regions";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +5,6 @@ import { CircleHelp, PackageOpen, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrazilMap, useCounts } from "@/components/BrazilMap";
-import { CategoryTile } from "@/components/CategoryIcon";
 import { CategoryStrip } from "@/components/CategoryStrip";
 import { ListingCard } from "@/components/ListingCard";
 import { PlaceButton } from "@/components/PlacePicker";
@@ -58,21 +56,6 @@ export function Home() {
     </section>
 
     <CategoryStrip href={href} />
-
-    <section aria-labelledby="cat">
-      <div className="mx-auto max-w-7xl px-4 py-10">
-        <h2 id="cat" className="display text-3xl">Categorias</h2>
-        <ul className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
-          {CATEGORIES.filter(c => c.id !== "outros").map(c => (
-            <li key={c.id}>
-              <Link to={href({ categoria: c.id })} className="flex h-full min-h-28 flex-col justify-between gap-4 bg-panel p-4 transition-colors hover:bg-raised focus-visible:-outline-offset-2">
-                <CategoryTile id={c.id} /><span className="font-medium leading-tight">{c.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
 
     <section aria-labelledby="rec" className="mx-auto max-w-7xl px-4 pt-12">
       <div className="flex flex-wrap items-baseline justify-between gap-3">

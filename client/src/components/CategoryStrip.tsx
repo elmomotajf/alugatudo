@@ -2,21 +2,21 @@ import { CATEGORIES } from "@shared/categories";
 import { Pause, Play } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CategoryTile } from "./CategoryIcon";
+import { CategoryPhoto } from "./CategoryIcon";
 
 /** Faixa que passa sozinha. A segunda cópia só emenda a volta: leitor de tela e teclado a ignoram. */
 export function CategoryStrip({ href }: { href: (extra: Record<string, string>) => string }) {
   const [paused, setPaused] = useState(false);
   return (
-    <nav aria-label="Categorias em destaque" className="strip relative border-y border-line bg-panel" data-paused={paused || undefined}>
+    <nav aria-label="Categorias" className="strip relative border-y border-line bg-panel" data-paused={paused || undefined}>
       <div className="strip-view">
         <div className="strip-track">
           {[false, true].map(copy => (
             <ul key={String(copy)} className={`flex shrink-0 ${copy ? "strip-copy" : ""}`} aria-hidden={copy || undefined}>
               {CATEGORIES.map(c => (
                 <li key={c.id}>
-                  <Link to={href({ categoria: c.id })} tabIndex={copy ? -1 : undefined} className="flex min-h-16 items-center gap-3 whitespace-nowrap px-6 font-medium transition-colors hover:bg-raised focus-visible:-outline-offset-2">
-                    <CategoryTile id={c.id} size="size-10" />{c.name}
+                  <Link to={href({ categoria: c.id })} tabIndex={copy ? -1 : undefined} className="flex min-h-20 items-center gap-3 whitespace-nowrap px-5 font-medium transition-colors hover:bg-raised focus-visible:-outline-offset-2">
+                    <CategoryPhoto id={c.id} className="size-14" />{c.name}
                   </Link>
                 </li>
               ))}

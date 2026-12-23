@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight, SearchX, SlidersHorizontal } from "lucide-re
 import { suggestSearch } from "@shared/search-suggest";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryPhoto } from "@/components/CategoryIcon";
 import { ListingCard } from "@/components/ListingCard";
 import { Pages } from "@/components/Pages";
 import { PlaceButton } from "@/components/PlacePicker";
@@ -200,7 +200,7 @@ export function SearchPage() {
             <Empty icon={SearchX} title="Nenhum anúncio com esses filtros">
               <p>Amplie a região ou tire algum filtro.</p>
               {near.length > 0 && <><p className="mt-4 text-ink">Você procura por:</p><ul className="mt-2 flex flex-wrap justify-center gap-2">
-                {near.map(s => <li key={s.label + s.where}><Link to={`/buscar?${new URLSearchParams({ ...placeParams(place), ...s.params })}`} className="btn-ghost"><CategoryIcon id={s.category} className="size-5" />{s.label}</Link></li>)}
+                {near.map(s => <li key={s.label + s.where}><Link to={`/buscar?${new URLSearchParams({ ...placeParams(place), ...s.params })}`} className="btn-ghost"><CategoryPhoto id={s.category} className="-ml-1 size-8" />{s.label}</Link></li>)}
               </ul></>}
               {crumbs.length > 1 && <Link to={hrefFor(crumbs.at(-2)![1])} className="btn-ghost mt-4">Buscar em {crumbs.at(-2)![0]}</Link>}
             </Empty>

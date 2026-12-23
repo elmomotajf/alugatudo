@@ -2,7 +2,6 @@ import { brl } from "@shared/listing";
 import { CalendarDays, Camera, Handshake, MapPin, MessageCircle, Search, Star, Tag, Truck, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CategoryIcon } from "@/components/CategoryIcon";
 import { Modal } from "@/components/ui";
 import { EXAMPLES, SHARE_CREDITS, type Example } from "@/lib/examples";
 import { useTitle } from "@/lib/session";
@@ -64,7 +63,7 @@ export function HowItWorks() {
             <span className="relative block w-full"><img src={e.photo} alt="" loading="lazy" className="aspect-4/3 w-full object-cover" /><Tagged /></span>
             <span className="flex flex-1 flex-col gap-1 p-3 sm:p-4"><span className="font-medium leading-snug">{e.title}</span>
               <span className="text-xl font-semibold tabular-nums">{brl(e.price)}<span className="text-base font-normal text-muted">/{e.period}</span></span>
-              <span className="mt-auto flex items-center gap-1.5 text-sm text-muted"><CategoryIcon id={e.category} className="size-4 shrink-0" />{e.place}</span></span>
+              <span className="mt-auto flex items-center gap-1.5 text-sm text-muted"><MapPin className="size-4 shrink-0" aria-hidden />{e.place}</span></span>
           </button></li>
         ))}</ul>
         <details className="mt-6 text-sm text-muted"><summary className="min-h-11 cursor-pointer py-2">Créditos das fotos</summary>

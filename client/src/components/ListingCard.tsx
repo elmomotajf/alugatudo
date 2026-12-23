@@ -1,16 +1,15 @@
 import { Picture } from "./Picture";
 import { brl, listingPath, mainPrice, monthlyTotal, stockLabel, type ListingCard as Card, type PeriodId } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, Truck } from "lucide-react";
+import { Heart, ImageOff, Images, Truck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import { useLoginPath, useSession } from "@/lib/session";
-import { CategoryIcon } from "./CategoryIcon";
 
 export function Thumb({ src, category, alt = "", className = "" }: { src: string | null; category: string; alt?: string; className?: string }) {
   return (
     <div className={`flex items-center justify-center overflow-hidden bg-raised ${className}`}>
-      {src ? <Picture src={src} alt={alt} loading="lazy" className="size-full object-cover" /> : <CategoryIcon id={category} className="size-1/3 max-h-16" />}
+      {src ? <Picture src={src} alt={alt} loading="lazy" className="size-full object-cover" /> : <ImageOff className="size-1/4 max-h-10 text-muted" strokeWidth={1.5} aria-label={alt ? "Sem foto" : undefined} aria-hidden={!alt} />}
     </div>
   );
 }

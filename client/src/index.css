@@ -35,8 +35,6 @@
   .input { @apply min-h-11 w-full rounded-md border border-field bg-bg px-3 py-2 text-base text-ink; }
   .input[aria-invalid="true"] { @apply border-danger; }
   .panel { @apply rounded-lg border border-line bg-panel; }
-  /* Segundo tom dos ícones de categoria: o padrão, 0.2, some no fundo escuro. */
-  .duotone [opacity] { opacity: 0.35; }
   .link { @apply text-sky underline-offset-4 hover:underline; }
 }
 

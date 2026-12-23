@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
+import { CATEGORIES } from "../shared/categories";
 import pg from "pg";
 import sharp from "sharp";
 import { anuncio, criarConta, foto, publicar, recebidos } from "./apoio";
@@ -216,8 +217,10 @@ test("denúncia de perfil chega à moderação", async ({ browser, page }) => {
 
 test("faixa de categorias passa sozinha, pausa e leva à busca", async ({ page }) => {
   await page.goto("/");
-  const faixa = page.getByRole("navigation", { name: "Categorias em destaque" });
+  const faixa = page.getByRole("navigation", { name: "Categorias" });
   await faixa.scrollIntoViewIfNeeded();
+  // A foto de toda categoria existe.
+  for (const c of CATEGORIES) expect((await page.request.get(`/categorias/${c.id}.webp`)).headers()["content-type"], c.id).toBe("image/webp");
   await page.mouse.move(0, 0);
   const x = () => faixa.getByRole("link").first().evaluate(e => e.getBoundingClientRect().x);
   const antes = await x();

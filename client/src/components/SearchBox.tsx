@@ -1,7 +1,7 @@
 import { EXAMPLES, suggestSearch, type Suggestion } from "@shared/search-suggest";
 import { Search } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { CategoryTile } from "./CategoryIcon";
+import { CategoryPhoto } from "./CategoryIcon";
 
 /** Campo de busca que mostra, enquanto a pessoa digita, o que ela provavelmente quer. Vai dentro de um <form> com `relative`. */
 export function SearchBox({ value, onChange, onPick, onSearch, className, listClass = "top-full" }: {
@@ -41,7 +41,7 @@ export function SearchBox({ value, onChange, onPick, onSearch, className, listCl
           <ul id={`${id}-list`} role="listbox" aria-label="Sugestões">
             {found.map((s, i) => (
               <li key={`${s.label}-${s.where}`} {...row(i)}>
-                <CategoryTile id={s.category} size="size-11" />
+                <CategoryPhoto id={s.category} className="size-11" />
                 <span className="min-w-0"><span className="block font-semibold leading-tight">{s.label}</span><span className="block text-base leading-tight text-muted">em {s.where}</span></span>
               </li>
             ))}

@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, ImagePlus, LoaderCircle, MapPin, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { CategoryIcon, CategoryTile } from "@/components/CategoryIcon";
+import { CategoryPhoto } from "@/components/CategoryIcon";
 import { PlaceButton } from "@/components/PlacePicker";
 import { Alert, Field, formatPhone, invalid, MoneyInput, Spinner } from "@/components/ui";
 import { api, ApiError, uploadPhoto } from "@/lib/api";
@@ -44,10 +44,10 @@ function CategoryStep({ onPick }: { onPick: (category: string, sub: string) => v
         <li key={c.id}>
           <button type="button" aria-expanded={open === c.id} onClick={() => (c.subs.length === 1 ? onPick(c.id, c.subs[0]!.id) : setOpen(open === c.id ? undefined : c.id))}
             className="flex min-h-14 w-full items-center gap-4 px-4 text-left font-medium hover:bg-raised focus-visible:-outline-offset-2">
-            <CategoryIcon id={c.id} className="size-7" />{c.name}
+            <CategoryPhoto id={c.id} className="size-10" />{c.name}
           </button>
           {open === c.id && <ul className="pb-3">{c.subs.map(s => (
-            <li key={s.id}><button type="button" onClick={() => onPick(c.id, s.id)} className="min-h-11 w-full pl-14 pr-4 text-left text-muted hover:bg-raised hover:text-ink focus-visible:-outline-offset-2">{s.name}</button></li>
+            <li key={s.id}><button type="button" onClick={() => onPick(c.id, s.id)} className="min-h-11 w-full pl-18 pr-4 text-left text-muted hover:bg-raised hover:text-ink focus-visible:-outline-offset-2">{s.name}</button></li>
           ))}</ul>}
         </li>
       ))}
@@ -62,7 +62,7 @@ function CategoryCards({ onPick }: { onPick: (category: string) => void }) {
       {CATEGORIES.map(c => (
         <li key={c.id}>
           <button type="button" onClick={() => onPick(c.id)} className="panel flex size-full min-h-20 items-center gap-4 p-4 text-left hover:border-sky hover:bg-raised">
-            <CategoryTile id={c.id} />
+            <CategoryPhoto id={c.id} className="size-14" />
             <span><span className="block font-semibold">{c.name}</span><span className="block text-sm text-muted">{c.subs.length > 1 ? c.subs.slice(0, 3).map(s => s.name).join(", ") : "O que não coube nas demais"}</span></span>
           </button>
         </li>
@@ -312,7 +312,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
     return (
       <form ref={form} noValidate className="mx-auto max-w-2xl px-4 pt-10" onSubmit={e => { e.preventDefault(); submit(); }}>
         <h1 className="display text-4xl sm:text-5xl">Editar anúncio</h1>
-        <p className="mb-8 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"><CategoryIcon id={d.category} className="size-6" />{category!.name}, {sub.name}
+        <p className="mb-8 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"><CategoryPhoto id={d.category} className="size-8" />{category!.name}, {sub.name}
           <button type="button" className="link min-h-8" onClick={() => set("subcategory", "")}>Trocar</button></p>
         <Section title="Fotos">{photos}</Section>
         <Section title="Descrição">{titleField}{descriptionField}{attrFields}</Section>
@@ -337,7 +337,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
   const price = mainPrice(d), cover = items.find(i => i.photo)?.photo;
   return (
     <form ref={form} noValidate className="mx-auto max-w-2xl px-4 pb-28 pt-8 sm:pt-12" onSubmit={e => { e.preventDefault(); submit(); }}>
-      <p className="flex items-center gap-2 text-muted"><CategoryIcon id={d.category} className="size-6" />{category.name}{sub && sub.name !== category.name && `, ${sub.name}`}</p>
+      <p className="flex items-center gap-2 text-muted"><CategoryPhoto id={d.category} className="size-8" />{category.name}{sub && sub.name !== category.name && `, ${sub.name}`}</p>
       <h1 ref={heading} tabIndex={-1} className="mt-2 text-3xl font-semibold outline-none sm:text-4xl">{STEPS[step]!.question}</h1>
       {STEPS[step]!.hint && <p className="mt-2 text-muted">{STEPS[step]!.hint}</p>}
       <div className="mt-8 space-y-6">
