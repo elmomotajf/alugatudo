@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { continuar, cpf, criarConta, enviarFoto, foto, publicar } from "./apoio";
+import { anuncio, continuar, cpf, criarConta, enviarFoto, foto, publicar } from "./apoio";
 
 test("foto pesada é reduzida no aparelho antes do envio", async ({ page }) => {
   await criarConta(page);
@@ -14,6 +14,13 @@ test("foto pesada é reduzida no aparelho antes do envio", async ({ page }) => {
   await page.getByLabel("Escolher fotos").setInputFiles({ name: "pesada.jpg", mimeType: "image/jpeg", buffer: pesada });
   expect(Number((await (await envio).allHeaders())["content-length"])).toBeLessThan(4_000_000);
   await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
+  // Cabem 3: o que passa do limite é avisado, não some calado.
+  await page.getByLabel("Escolher fotos").setInputFiles(await Promise.all(["#111", "#222", "#333"].map(async (c, i) => ({ name: `${i}.jpg`, mimeType: "image/jpeg", buffer: await foto(c) }))));
+  await expect(page.getByRole("img", { name: "Foto 3" })).toBeVisible();
+  await expect(page.getByTestId("foto")).toHaveCount(3);
+  await expect(page.getByText("no máximo 3 fotos")).toBeVisible();
+  const ids = Array.from({ length: 4 }, () => crypto.randomUUID());
+  expect((await page.request.post("/api/listings", { data: anuncio({ images: ids }) })).status()).toBe(400);
 });
 
 test("anuncia do zero: cadastro, categoria, fotos, publicação e edição", async ({ page }) => {

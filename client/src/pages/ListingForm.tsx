@@ -81,7 +81,9 @@ const stepOf = (field: string) => STEPS.findIndex(s => (s.fields as readonly str
 
 function Photos({ items, setItems, error }: { items: Item[]; setItems: (fn: (v: Item[]) => Item[]) => void; error?: string }) {
   const input = useRef<HTMLInputElement>(null);
+  const [extra, setExtra] = useState(false);
   async function add(files: File[]) {
+    setExtra(files.length > MAX_PHOTOS - items.length);
     const queue = files.slice(0, MAX_PHOTOS - items.length).map(file => ({ file, key: crypto.randomUUID() }));
     // Calculado já: o React roda a função do setItems depois, quando a fila pode estar vazia.
     const added: Item[] = queue.map(q => ({ key: q.key, name: q.file.name }));
@@ -105,6 +107,7 @@ function Photos({ items, setItems, error }: { items: Item[]; setItems: (fn: (v: 
     <div>
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label="Escolher fotos"
         onChange={e => { void add([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      {extra && <p role="status" className="mb-3 text-muted">São no máximo {MAX_PHOTOS} fotos por anúncio. As que passaram do limite não foram incluídas.</p>}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void add([...e.dataTransfer.files]); }}>
         {items.map((it, i) => (
           <li key={it.key} data-testid="foto" className={`panel overflow-hidden ${it.error ? "border-danger" : ""}`}>

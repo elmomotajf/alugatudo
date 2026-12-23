@@ -11,7 +11,7 @@ export const PERIODS = [
 ] as const;
 export type PeriodId = (typeof PERIODS)[number]["id"];
 
-export const MAX_PHOTOS = 20;
+export const MAX_PHOTOS = 3;
 export const TITLE_MAX = 90;
 export const DESCRIPTION_MAX = 6000;
 export const PAGE_SIZE = 24;

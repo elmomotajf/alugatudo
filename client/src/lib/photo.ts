@@ -1,8 +1,8 @@
-const LIMIT = 3 * 1024 * 1024, SIDE = 2400;
+const SMALL = 1024 * 1024, LIMIT = 3 * 1024 * 1024, SIDE = 2000;
 
 /** Reduz foto grande no aparelho: envia mais rápido no celular e cabe no limite de 4,5 MB por pedido da Vercel. */
 export async function shrinkPhoto(file: File): Promise<Blob> {
-  if (file.size <= LIMIT) return file;
+  if (file.size <= SMALL) return file;
   const img = await createImageBitmap(file).catch(() => null);
   if (!img) throw new Error("Não conseguimos ler esta foto. Tente outro arquivo.");
   const scale = Math.min(1, SIDE / Math.max(img.width, img.height));
