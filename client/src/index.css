@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  --color-bg: #071533;
+  --color-panel: #0c2048;
+  --color-raised: #153063;
+  --color-line: #294a84;
+  --color-field: #6684ba;
+  --color-ink: #eef4ff;
+  --color-muted: #b0c1e0;
+  --color-brand: #2b62f0;
+  --color-brand-hover: #4073f5;
+  --color-sky: #8fb6ff;
+  --color-danger: #ff9b9b;
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 6rem; }
+  body { @apply bg-bg text-ink font-sans antialiased; min-height: 100dvh; }
+  h1, h2, h3 { text-wrap: balance; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-sky); outline-offset: 2px; }
+  ::placeholder { color: #93a7cc; opacity: 1; }
+  dialog::backdrop { background: rgb(2 6 16 / 0.75); }
+  body:has(dialog[open]) { overflow: hidden; }
+}
+
+@layer components {
+  .display { @apply font-display font-semibold uppercase tracking-wide; }
+  .btn, .btn-primary, .btn-ghost { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-semibold transition-colors disabled:opacity-60; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-hover; }
+  .btn-ghost { @apply border border-line text-ink hover:border-sky hover:bg-raised; }
+  .input { @apply min-h-11 w-full rounded-md border border-field bg-bg px-3 py-2 text-base text-ink; }
+  .input[aria-invalid="true"] { @apply border-danger; }
+  .panel { @apply rounded-lg border border-line bg-panel; }
+  .link { @apply text-sky underline-offset-4 hover:underline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

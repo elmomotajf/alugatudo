@@ -1,0 +1,3 @@
+# Workspace próprio: mantém o lockfile deste projeto isolado.
+packages:
+  - .

@@ -1,0 +1,46 @@
+import { randomUUID } from "node:crypto";
+import express, { Router } from "express";
+import sharp from "sharp";
+import { requireUser } from "../auth";
+import { one, pool, rows } from "../db";
+import { HttpError } from "../http";
+import { deleteImages, publicUrl, putImage } from "../storage";
+
+export const uploadsRouter = Router();
+const MAX_DRAFTS = 60;
+
+// A sessão é conferida antes de ler o corpo: visitante anônimo não ocupa memória com 12 MB.
+uploadsRouter.post("/", async (req, _res, next) => { await requireUser(req); next(); },
+  express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "12mb" }),
+  async (req, res) => {
+    const userId = await requireUser(req);
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, "Envie uma foto JPG, PNG ou WebP.");
+    const drafts = await one<{ n: number }>("SELECT count(*)::int AS n FROM images WHERE user_id = $1 AND listing_id IS NULL", [userId]);
+    if (drafts!.n >= MAX_DRAFTS) throw new HttpError(429, "Você tem muitas fotos sem anúncio. Publique o anúncio ou tente amanhã.");
+
+    let full: Buffer, thumb: Buffer;
+    try {
+      // Reprocessar descarta o EXIF, que costuma trazer o GPS da casa do anunciante.
+      const base = sharp(req.body, { limitInputPixels: 60_000_000 }).rotate();
+      [full, thumb] = await Promise.all([
+        base.clone().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(),
+        base.clone().resize(480, 480, { fit: "inside", withoutEnlargement: true }).webp({ quality: 76 }).toBuffer(),
+      ]);
+    } catch {
+      throw new HttpError(422, "Não conseguimos ler esta foto. Tente outro arquivo.");
+    }
+    const id = randomUUID();
+    const key = `anuncios/${id}.webp`, thumbKey = `anuncios/${id}-mini.webp`;
+    // Registro antes do arquivo: se o envio cair no meio, a limpeza diária sabe o que apagar.
+    await pool.query("INSERT INTO images (id, user_id, key, thumb_key) VALUES ($1, $2, $3, $4)", [id, userId, key, thumbKey]);
+    await Promise.all([putImage(key, full), putImage(thumbKey, thumb)]);
+    res.status(201).json({ photo: { id, url: publicUrl(key), thumb: publicUrl(thumbKey) } });
+  });
+
+/** Apaga fotos enviadas há mais de um dia que nunca viraram anúncio, e sessões vencidas. */
+export async function cleanup() {
+  const old = await rows<{ key: string; thumb_key: string }>(
+    "DELETE FROM images WHERE listing_id IS NULL AND created_at < now() - interval '1 day' RETURNING key, thumb_key");
+  await deleteImages(old.flatMap(i => [i.key, i.thumb_key]));
+  await pool.query("DELETE FROM sessions WHERE expires_at < now()");
+}

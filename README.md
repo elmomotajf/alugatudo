@@ -1,0 +1,70 @@
+# AlugaTudo
+
+Classificados de aluguel de qualquer coisa: carros, máquinas, cadeiras, câmeras, imóveis.
+
+**Stack:** React 19, Vite, Tailwind 4 · Node 22, Express 5, TypeScript · PostgreSQL · Cloudflare R2 · Playwright e Vitest.
+
+## Rodar
+
+```bash
+pnpm install
+cp .env.example .env
+docker compose up -d     # Postgres na porta 5433
+pnpm db:migrate
+pnpm db:seed             # opcional: 22 anúncios de exemplo (login no terminal)
+pnpm dev                 # http://localhost:5173
+```
+
+## Testar
+
+| Comando | O que faz |
+| --- | --- |
+| `pnpm check` | Tipos |
+| `pnpm test` | Regras de preço, validação, busca, localidades e R2 (servidor S3 simulado) |
+| `pnpm e2e` | Build + Playwright, desktop e celular, com servidor e banco reais |
+
+Antes do primeiro `pnpm e2e`: `pnpm exec playwright install chromium` e
+`docker compose exec postgres createdb -U alugatudo alugatudo_test`.
+O preparo **apaga** o banco de teste e recusa qualquer banco cujo nome não termine em `_test`.
+
+## Produção
+
+`pnpm build && pnpm db:migrate && NODE_ENV=production pnpm start`. É um servidor só: API e site na mesma porta.
+
+- `APP_ORIGIN` com `https://` e `TRUST_PROXY` com o número de proxies na frente.
+- **R2:** crie o bucket, ligue um Custom Domain (`R2_PUBLIC_URL`) e um token "Object Read & Write".
+  Sem as `R2_*` o servidor se recusa a subir em produção. As fotos passam pelo servidor, que as
+  converte para WebP em dois tamanhos e remove o GPS; o bucket não precisa de CORS.
+
+## Páginas legais
+
+`/privacidade`, `/cookies` e `/seguranca` ficam em `client/src/pages/Legal.tsx` e descrevem o que o sistema faz hoje. Antes de abrir ao
+público, preencha `shared/company.ts` (as páginas mostram um aviso enquanto faltar algo) e peça a revisão de um advogado.
+Ao ligar pagamento, estatística ou publicidade, atualize os textos e peça consentimento para cookies não necessários.
+
+**Falta para empresas:** o Marco Civil da Internet (art. 15) manda guardar os registros de acesso (IP, data e hora) por 6 meses. O sistema
+ainda não guarda; configure no servidor ou proxy e inclua o prazo na política.
+
+## Contas
+
+Pessoa física (CPF) ou empresa (CNPJ, razão social e nome fantasia). Os dígitos são conferidos, inclusive no CNPJ
+alfanumérico, e cada documento abre uma conta só. O sistema **não consulta a Receita**: não garante que o documento
+é de quem se cadastrou. O CPF nunca sai na API pública e aparece mascarado para o próprio dono.
+
+## Onde fica cada coisa
+
+- `shared/categories.ts`: categorias, tipos e campos de cada tipo. Acrescentar um item aqui já muda formulário, validação e filtros.
+- `shared/account.ts` e `shared/document.ts`: cadastro PF/PJ, CPF e CNPJ.
+- `shared/suggest.ts`: sugere tipo e campos a partir do título ao anunciar. São regras locais, sem IA; estado do item nunca é sugerido.
+- `shared/listing.ts`: validação do anúncio, parâmetros da busca, cálculo da estimativa.
+- `shared/data/regions.json`, `server/data/cities.json`: gerados por `scripts/gerar-localidades.mjs`.
+- `server/migrations/`: SQL em ordem numérica; `pnpm db:migrate` aplica só o que falta.
+
+## Localização
+
+Um campo único aceita bairro, cidade, estado, região, DDD ou CEP; sem digitar, desce por estado → região → cidade.
+SP, Rio, BH e Porto Alegre também têm zonas. O bairro só é sugerido quando tem anúncio ativo.
+
+As regiões copiam o OLX, uma por DDD (nomes tirados dos endereços dos anúncios dele, lidos em 23/12/2026). Única
+diferença: o OLX tem 67 e junta o DDD 61 em "Distrito Federal e região"; aqui as cidades goianas do DDD 61 ficam em
+"Entorno do Distrito Federal", para aparecerem dentro de Goiás. Para ajustar, edite `REGIOES` em `scripts/gerar-localidades.mjs`.
