@@ -12,3 +12,12 @@ export const EXAMPLES: Example[] = [
   { category: "festas", title: "50 banquinhos de plástico para festa", description: "Azuis e vermelhos, empilháveis. O preço é pelo conjunto.", price: 10000, period: "dia", place: "Pituba, Salvador - BA", delivery: true, photo: "/exemplos/banquinhos.webp", alt: "Pilhas de banquinhos de plástico azuis e vermelhos", author: "CEphoto, Uwe Aranas", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0", source: "https://commons.wikimedia.org/wiki/File:Hanoi_Vietnam_The-omnipresent-plastic-chairs-01.jpg" },
   { category: "eletronicos", title: "Câmera Sony Alpha 7 com lente", description: "Para casamento, ensaio ou viagem. Vai com alça, bateria e carregador.", price: 18000, period: "dia", place: "Savassi, Belo Horizonte - MG", delivery: false, photo: "/exemplos/camera.webp", alt: "Câmera Sony Alpha 7 preta com lente e alça", author: "Hans Braxmeier", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/deed.en", source: "https://commons.wikimedia.org/wiki/File:Sony_Alpha_7.jpg" },
 ];
+
+const BY_SA = "https://creativecommons.org/licenses/by-sa/";
+/** Fotos da imagem que aparece quando alguém compartilha o site (client/public/compartilhar.jpg). Trocou a imagem, suba o ?v= em index.html e server/seo.ts. */
+export const SHARE_CREDITS = [
+  { title: "Mercedes-Benz CLE", author: "Alexander-93", license: "CC BY-SA 4.0", licenseUrl: `${BY_SA}4.0`, source: "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_A236_IMG_0480.jpg" },
+  { title: "iPhone 18 Pro Max", author: "茅野ふたば", license: "CC BY-SA 4.0", licenseUrl: `${BY_SA}4.0`, source: "https://commons.wikimedia.org/wiki/File:IPhone_18_Pro_Max_rear.jpg" },
+  { title: "Furadeira de impacto DeWalt", author: "Puddin Tain", license: "CC BY-SA 2.0", licenseUrl: `${BY_SA}2.0`, source: "https://commons.wikimedia.org/wiki/File:DeWalt_DCD797_impact_drill_(51634743390).jpg" },
+  { title: "Câmera Sony Alpha 7", author: "Hans Braxmeier", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", source: "https://commons.wikimedia.org/wiki/File:Sony_Alpha_7.jpg" },
+];

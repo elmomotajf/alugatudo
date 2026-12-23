@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Modal } from "@/components/ui";
-import { EXAMPLES, type Example } from "@/lib/examples";
+import { EXAMPLES, SHARE_CREDITS, type Example } from "@/lib/examples";
 import { useTitle } from "@/lib/session";
 
 const RENT: [LucideIcon, string, string][] = [
@@ -68,7 +68,9 @@ export function HowItWorks() {
           </button></li>
         ))}</ul>
         <details className="mt-6 text-sm text-muted"><summary className="min-h-11 cursor-pointer py-2">Créditos das fotos</summary>
-          <ul className="space-y-1">{EXAMPLES.map(e => <li key={e.title}>{e.title}: <a href={e.source} target="_blank" rel="noreferrer" className="link">{e.author}</a>, {e.licenseUrl ? <a href={e.licenseUrl} target="_blank" rel="noreferrer" className="link">{e.license}</a> : e.license}. Foto reduzida e recortada.</li>)}</ul></details>
+          <ul className="space-y-1">{EXAMPLES.map(e => <li key={e.title}>{e.title}: <a href={e.source} target="_blank" rel="noreferrer" className="link">{e.author}</a>, {e.licenseUrl ? <a href={e.licenseUrl} target="_blank" rel="noreferrer" className="link">{e.license}</a> : e.license}. Foto reduzida e recortada.</li>)}</ul>
+          <p className="mt-4"><a href="/compartilhar.jpg" className="link">Imagem de divulgação do site</a>: montagem sob <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noreferrer" className="link">CC BY-SA 4.0</a>, com as fotos recortadas e a placa do carro trocada. As marcas são dos seus donos e não têm ligação com o AlugaTudo.</p>
+          <ul className="space-y-1">{SHARE_CREDITS.map(c => <li key={c.title}>{c.title}: <a href={c.source} target="_blank" rel="noreferrer" className="link">{c.author}</a>, <a href={c.licenseUrl} target="_blank" rel="noreferrer" className="link">{c.license}</a>.</li>)}</ul></details>
       </section>
       {open && <Modal title={open.title} onClose={() => setOpen(undefined)}><Detail e={open} /></Modal>}
     </div>

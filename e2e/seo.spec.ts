@@ -12,7 +12,7 @@ test("cada página tem um só título, descrição e imagem para compartilhar", 
     expect(todos(text, /<title>(.*?)<\/title>/g), url).toEqual([`${titulo} | AlugaTudo`]);
     expect(todos(text, /name="description" content="([^"]+)"/g), url).toHaveLength(1);
     expect(todos(text, /property="og:title" content="([^"]+)"/g), url).toEqual([titulo]);
-    expect(todos(text, /property="og:image" content="([^"]+)"/g), url).toEqual([`${baseURL}/compartilhar.jpg`]);
+    expect(todos(text, /property="og:image" content="([^"]+)"/g), url).toEqual([`${baseURL}/compartilhar.jpg?v=2`]);
     expect(todos(text, /rel="canonical" href="([^"]+)"/g), url).toHaveLength(1);
     expect(text, url).not.toContain("noindex");
   }

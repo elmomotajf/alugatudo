@@ -99,7 +99,7 @@ export async function sendPage(html: string, req: Request, res: Response) {
     `<meta property="og:title" content="${escapeHtml(p.title)}">`,
     p.description && `<meta property="og:description" content="${escapeHtml(p.description)}">`,
     p.path && `<meta property="og:url" content="${escapeHtml(absolute(p.path))}">`,
-    `<meta property="og:image" content="${escapeHtml(p.image ?? absolute("/compartilhar.jpg"))}">`,
+    `<meta property="og:image" content="${escapeHtml(p.image ?? absolute("/compartilhar.jpg?v=2"))}">`,
     // "<" escapado: um "</script>" na descrição do anúncio fecharia o bloco.
     p.data && `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...p.data }).replace(/</g, "\\u003c")}</script>`,
   ].filter(Boolean) as string[];
