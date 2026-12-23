@@ -15,6 +15,7 @@ import { Chat } from "./pages/Chat";
 import { Favorites, MyListings } from "./pages/Mine";
 import { Home } from "./pages/Home";
 import { Cookies, Privacy, Safety, Terms } from "./pages/Legal";
+import { HowItWorks } from "./pages/HowItWorks";
 import { ListingForm } from "./pages/ListingForm";
 import { ListingPage } from "./pages/ListingPage";
 import { Moderation } from "./pages/Moderation";
@@ -56,6 +57,7 @@ const router = createBrowserRouter([{
     { path: "/confirmar-email", element: <ConfirmPage /> },
     { path: "/nova-senha", element: <NewPassword /> },
     { path: "/moderacao", element: <Moderation /> },
+    { path: "/como-funciona", element: <HowItWorks /> },
     { path: "/termos", element: <Terms /> },
     { path: "/privacidade", element: <Privacy /> },
     { path: "/cookies", element: <Cookies /> },

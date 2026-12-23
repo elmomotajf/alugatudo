@@ -1,4 +1,4 @@
-import { CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
+import { CircleHelp, CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { SearchBox } from "@/components/SearchBox";
@@ -60,6 +60,7 @@ export function Layout() {
           <Logo />
           {pathname !== "/" && <HeaderSearch />}
           <nav aria-label="Principal" className="ml-auto flex items-center gap-1">
+            <NavLink to="/como-funciona" className={`${nav} ${user ? "lg:hidden xl:flex" : ""}`}><CircleHelp className="size-5" strokeWidth={1.75} aria-hidden />Ver como o app funciona</NavLink>
             {user && <>
               <NavLink to="/meus-anuncios" className={nav}><LayoutList className="size-5" strokeWidth={1.75} aria-hidden />Meus anúncios</NavLink>
               <NavLink to="/conversas" className={nav}><MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />Conversas<Badge n={user.unread} /></NavLink>
@@ -80,7 +81,7 @@ export function Layout() {
           <p>AlugaTudo. O combinado, a entrega e o pagamento são feitos direto com o anunciante.</p>
           <p>Desconfie de quem pede sinal antes de você ver o item.</p>
           <nav aria-label="Institucional" className="flex w-full flex-wrap gap-x-6">
-            {[["/seguranca", "Segurança"], ["/termos", "Termos de Uso"], ["/privacidade", "Privacidade"], ["/cookies", "Cookies"]].map(([to, label]) => <Link key={to} to={to!} className="link inline-flex min-h-11 items-center">{label}</Link>)}
+            {[["/como-funciona", "Ver como o app funciona"], ["/seguranca", "Segurança"], ["/termos", "Termos de Uso"], ["/privacidade", "Privacidade"], ["/cookies", "Cookies"]].map(([to, label]) => <Link key={to} to={to!} className="link inline-flex min-h-11 items-center">{label}</Link>)}
           </nav>
         </div>
       </footer>

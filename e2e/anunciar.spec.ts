@@ -203,9 +203,13 @@ test("fila converte a foto para AVIF e mantém o WebP de reserva", async ({ page
   await page.goto(`/anuncio/${id}`);
   const img = page.getByRole("img", { name: /foto 1 de 1/ });
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.currentSrc.endsWith(".avif"), el.naturalWidth])).toEqual([true, 1600]);
-  // Prévia do WhatsApp continua em WebP, e apagar o anúncio leva os quatro arquivos.
-  expect(await (await page.request.get(`/anuncio/${id}`)).text()).toMatch(/og:image" content="[^"]+\.webp"/);
+  // A prévia do link é um JPEG no tamanho dos cartões, e apagar o anúncio leva a foto junto.
+  const previa = new URL(/og:image" content="([^"]+)"/.exec(await (await page.request.get(`/anuncio/${id}`)).text())![1]!);
+  expect(previa.pathname).toBe(`/compartilhar/${id}.jpg`);
+  const cartao = await page.request.get(previa.pathname + previa.search);
+  expect(await sharp(await cartao.body()).metadata()).toMatchObject({ format: "jpeg", width: 1200, height: 630 });
   expect((await page.request.delete(`/api/listings/${id}`)).ok()).toBe(true);
+  expect((await page.request.get(previa.pathname)).status()).toBe(404);
   for (const url of [photo.url, photo.url.replace(/webp$/, "avif"), thumb, thumb.replace(/avif$/, "webp")])
     await expect.poll(async () => (await page.request.get(url)).status()).toBe(404);
 });

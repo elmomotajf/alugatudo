@@ -25,9 +25,12 @@ const phone = z.union([z.literal("").transform(() => null), phoneSchema]);
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200));
 const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1, "Informe a senha").max(200) });
 
+/** Segundos até a conta poder pedir outro link de confirmação para o e-mail atual. */
+const CONFIRM_WAIT = `coalesce((SELECT greatest(0, ceil(60 - extract(epoch FROM now() - max(c.created_at))))::int FROM email_confirmations c WHERE c.user_id = u.id AND c.email = u.email), 0)`;
+
 async function loadUser(id: string): Promise<SessionUser | undefined> {
   const user = await one<SessionUser>(
-    `SELECT u.id, u.name, u.email, (u.email_verified_at IS NOT NULL OR $2) AS "emailVerified", u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin, u.bio,
+    `SELECT u.id, u.name, u.email, (u.email_verified_at IS NOT NULL OR $2) AS "emailVerified", ${CONFIRM_WAIT} AS "emailWait", u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin, u.bio,
        (SELECT version FROM user_photos WHERE user_id = u.id) AS photo,
        (SELECT status FROM identity_checks WHERE user_id = u.id) AS identity, (SELECT note FROM identity_checks WHERE user_id = u.id) AS "identityNote",
        CASE WHEN u.is_admin THEN (SELECT count(*)::int FROM reports WHERE outcome IS NULL) + (SELECT count(*)::int FROM identity_checks WHERE status = 'pending') ELSE 0 END AS "openReports",
@@ -58,8 +61,9 @@ authRouter.post("/register", (req, _res, next) => { parse(registerInput, req.bod
     throw new HttpError(409, `Já existe uma conta com este ${label}.`, { document: `${label} já cadastrado` });
   }
   await startSession(res, user.id);
+  const link = config.mail ? await createConfirmLink(user.id) : undefined;
   res.status(201).json({ user: await loadUser(user.id) });
-  if (config.mail) background("confirmação de e-mail", sendConfirmLink(user.id));
+  if (link) background("confirmação de e-mail", mailConfirmLink(link));
 });
 
 // Mesmo trabalho e mesma resposta quando o e-mail não existe, para não revelar quem tem conta.
@@ -79,14 +83,29 @@ authRouter.post("/login", limiter, async (req, res) => {
 });
 
 /** Devolve false quando a conta já pediu links demais na última hora. */
-async function sendConfirmLink(userId: string) {
+/** Um link por minuto para cada endereço e 4 por hora na conta. Quem digitou o e-mail errado corrige sem esperar. */
+const createConfirmLink = (userId: string, newEmail?: string) => tx(async db => {
+  // A linha da conta fica travada até o fim: dois toques seguidos não criam dois links.
+  const user = await one<{ email: string }>("SELECT email FROM users WHERE id = $1 AND email_verified_at IS NULL FOR UPDATE", [userId], db);
+  if (!user) return undefined;
+  const email = newEmail ?? user.email;
+  if (email !== user.email) {
+    if (await one("SELECT 1 FROM users WHERE email = $1", [email], db)) throw new HttpError(409, "Já existe uma conta com este e-mail.", { email: "E-mail já cadastrado" });
+    // Só antes de confirmar: depois disso o e-mail é a chave da conta.
+    await db.query("UPDATE users SET email = $2 WHERE id = $1", [userId, email]);
+  }
+  const wait = (await one<{ seconds: number }>(`SELECT ${CONFIRM_WAIT} AS seconds FROM users u WHERE u.id = $1`, [userId], db))!.seconds;
+  if (wait) throw new HttpError(429, `Acabamos de enviar um link. Espere ${wait} segundos para pedir outro.`);
+  const recent = (await one<{ n: number }>("SELECT count(*)::int AS n FROM email_confirmations WHERE user_id = $1 AND created_at > now() - interval '1 hour'", [userId], db))!.n;
+  if (recent >= 4) throw new HttpError(429, "Já enviamos vários links. Olhe a caixa de spam ou tente de novo em uma hora.");
   const token = randomBytes(32).toString("base64url");
-  const sent = await one<{ email: string }>(
-    `INSERT INTO email_confirmations (token_hash, user_id, email, expires_at) SELECT $1, u.id, u.email, now() + interval '1 day' FROM users u
-     WHERE u.id = $2 AND (SELECT count(*) FROM email_confirmations c WHERE c.user_id = u.id AND c.created_at > now() - interval '1 hour') < 4 RETURNING email`,
-    [sha(token), userId]);
-  if (!sent) return false;
-  await sendMail({ to: sent.email, subject: "Confirme seu e-mail no AlugaTudo", text: `Olá!
+  await db.query("INSERT INTO email_confirmations (token_hash, user_id, email, expires_at) VALUES ($1, $2, $3, now() + interval '1 day')", [sha(token), userId, email]);
+  return { email, token };
+});
+
+async function mailConfirmLink({ email, token }: { email: string; token: string }) {
+  try {
+    await sendMail({ to: email, subject: "Confirme seu e-mail no AlugaTudo", text: `Olá!
 
 Falta só confirmar seu e-mail para anunciar e conversar no AlugaTudo. Abra o link:
 
@@ -95,24 +114,21 @@ ${config.appOrigin}/confirmar-email#${token}
 Ele vale por 24 horas.
 
 Se você não criou uma conta, ignore este e-mail.` });
-  return true;
+  } catch (err) {
+    // O e-mail não saiu: a pessoa pode tentar de novo sem esperar.
+    await pool.query("DELETE FROM email_confirmations WHERE token_hash = $1", [sha(token)]);
+    throw err;
+  }
 }
 
 authRouter.post("/confirm/send", limiter, async (req, res) => {
   const id = await requireUser(req);
   const { email } = parse(z.object({ email: emailSchema }), req.body);
-  const user = await one<{ email: string; email_verified_at: Date | null }>("SELECT email, email_verified_at FROM users WHERE id = $1", [id]);
-  if (user!.email_verified_at) return void res.json({ user: await loadUser(id) });
-  if (email !== user!.email) {
-    if (await one("SELECT 1 FROM users WHERE email = $1", [email])) throw new HttpError(409, "Já existe uma conta com este e-mail.", { email: "E-mail já cadastrado" });
-    // Só antes de confirmar: depois disso o e-mail é a chave da conta.
-    await pool.query("UPDATE users SET email = $2 WHERE id = $1 AND email_verified_at IS NULL", [id, email]);
-  }
-  const sent = await sendConfirmLink(id).catch((err: unknown) => {
+  const link = await createConfirmLink(id, email);
+  if (link) await mailConfirmLink(link).catch((err: unknown) => {
     console.error("confirmação de e-mail:", err);
     throw new HttpError(502, "Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.");
   });
-  if (!sent) throw new HttpError(429, "Já enviamos vários links. Olhe a caixa de spam ou tente de novo em uma hora.");
   res.json({ user: await loadUser(id) });
 });
 
@@ -128,10 +144,11 @@ authRouter.post("/confirm", limiter, async (req, res) => {
 
 async function sendResetLink(email: string) {
   const token = randomBytes(32).toString("base64url");
-  // No máximo 3 links válidos por conta: ninguém enche a caixa de entrada de outra pessoa.
+  // Um link por minuto e no máximo 3 válidos por conta: ninguém enche a caixa de entrada de outra pessoa.
   const user = await one<{ user_id: string }>(
     `INSERT INTO password_resets (token_hash, user_id, expires_at) SELECT $1, u.id, now() + interval '1 hour' FROM users u
-     WHERE u.email = $2 AND (SELECT count(*) FROM password_resets p WHERE p.user_id = u.id AND p.expires_at > now()) < 3 RETURNING user_id`,
+     WHERE u.email = $2 AND (SELECT count(*) FROM password_resets p WHERE p.user_id = u.id AND p.expires_at > now()) < 3
+       AND NOT EXISTS (SELECT 1 FROM password_resets p WHERE p.user_id = u.id AND p.expires_at > now() + interval '59 minutes') RETURNING user_id`,
     [sha(token), email]);
   if (!user) return;
   // Depois do # o token não vai para o servidor, então não aparece em log de proxy.

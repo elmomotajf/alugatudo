@@ -2,7 +2,7 @@ import { CATEGORIES } from "@shared/categories";
 import type { SearchResult } from "@shared/listing";
 import { regionsOf, STATES, stateName } from "@shared/regions";
 import { useQuery } from "@tanstack/react-query";
-import { PackageOpen, Search } from "lucide-react";
+import { CircleHelp, PackageOpen, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BrazilMap, useCounts } from "@/components/BrazilMap";
@@ -52,6 +52,7 @@ export function Home() {
           <PlaceButton value={place} onChange={setPlace} className="rounded-md px-3 hover:bg-raised max-sm:order-1 max-sm:w-full sm:max-w-56 sm:border-l sm:border-line" />
           <button className="btn-primary min-h-12 px-4 sm:px-6"><Search className="size-5" aria-hidden />Buscar</button>
         </form>
+        <Link to="/como-funciona" className="link mt-4 inline-flex min-h-11 items-center gap-2 text-lg"><CircleHelp className="size-5" aria-hidden />Ver como o app funciona</Link>
       </div>
       <div className="mx-auto w-full max-w-lg max-lg:hidden"><BrazilMap value={uf} onPick={pickState} /></div>
     </section>

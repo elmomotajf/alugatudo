@@ -44,8 +44,8 @@ test("não revela quem tem conta nem deixa encher a caixa de entrada", async ({ 
   const pedir = async (e: string) => { const r = await page.request.post("/api/auth/forgot", { data: { email: e } }); return [r.status(), await r.text()]; };
   expect(await pedir(email)).toEqual(await pedir(fantasma));
   for (let i = 0; i < 5; i++) { await pedir(email); await page.waitForTimeout(100); }
-  await expect.poll(async () => (await recebidos(page.request, email)).length).toBe(3);
+  await expect.poll(async () => (await recebidos(page.request, email)).length).toBe(1);
   await page.waitForTimeout(300);
-  expect(await recebidos(page.request, email)).toHaveLength(3);
+  expect(await recebidos(page.request, email)).toHaveLength(1);
   expect(await recebidos(page.request, fantasma)).toHaveLength(0);
 });

@@ -136,4 +136,25 @@ test("página aberta desde antes de uma publicação pede para recarregar", asyn
   await page.route(url => url.pathname === "/", r => r.fulfill({ contentType: "text/html", body: '<script src="/assets/index-nova.js"></script>' }));
   await criar.click();
   await expect(page.getByRole("alert")).toContainText("Recarregue a página");
+
+test("não dá para pedir vários e-mails de confirmação seguidos", async ({ page }) => {
+  const email = `${randomUUID()}@exemplo.com`;
+  const conta = await page.request.post("/api/auth/register", { data: { accountType: "pf", name: "Rafa", document: cpf(), email, password: "senha-segura", terms: true } });
+  expect((await conta.json()).user.emailWait).toBeGreaterThan(50);
+  // Direto no servidor, sem passar pelo botão, e ao mesmo tempo.
+  const pedidos = await Promise.all([1, 2, 3].map(() => page.request.post("/api/auth/confirm/send", { data: { email } })));
+  expect(pedidos.map(r => r.status())).toEqual([429, 429, 429]);
+
+  await page.clock.install();
+  await page.goto("/conta");
+  const reenviar = page.getByRole("button", { name: /^Enviar de novo/ });
+  await expect(reenviar).toHaveText(/em \d+ s$/);
+  await expect(reenviar).toBeDisabled();
+  await linkDeConfirmacao(page.request, email);
+  expect(await recebidos(page.request, email)).toHaveLength(1);
+  // Trocado o endereço, o pedido sai na hora, mesmo com vários toques, e a contagem recomeça.
+  const certo = `${randomUUID()}@exemplo.com`;
+  const trocas = await Promise.all([1, 2, 3].map(() => page.request.post("/api/auth/confirm/send", { data: { email: certo } })));
+  expect(trocas.map(r => r.status()).sort()).toEqual([200, 429, 429]);
+  expect(await recebidos(page.request, certo)).toHaveLength(1);
 });
