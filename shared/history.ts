@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 const day = z.iso.date("Escolha a data");
-/** Período combinado do aluguel, com o dia da devolução incluído. */
-export const rentalPeriod = z.object({ from: day, to: day })
+/** Período combinado do aluguel, com o dia da devolução incluído, e quantas unidades vão. */
+export const rentalPeriod = z.object({ from: day, to: day, units: z.number().int("Use um número inteiro").min(1, "Informe ao menos 1").max(100_000).default(1) })
   .refine(p => p.to >= p.from, { path: ["to"], message: "A devolução não pode ser antes da retirada" })
   .refine(p => Number(p.to.slice(0, 4)) - Number(p.from.slice(0, 4)) <= 10, { path: ["to"], message: "Confira o ano da devolução" });
 

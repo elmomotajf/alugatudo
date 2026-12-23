@@ -1,0 +1,23 @@
+import { one, type Db } from "./db";
+import { HttpError } from "./http";
+
+/** Aluguel confirmado que ainda não terminou. Alias esperado: d (conversations). A unidade volta sozinha no dia seguinte ao da devolução. */
+export const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= (now() AT TIME ZONE 'America/Sao_Paulo')::date";
+/** Unidades livres e, quando não sobra nenhuma, o aluguel que termina primeiro. Alias esperado: l (listings). */
+export const STOCK_COLUMNS = `
+  greatest(l.quantity - coalesce((SELECT sum(d.rent_units) FROM conversations d WHERE d.listing_id = l.id AND ${RENTED}), 0), 0)::int AS available,
+  (SELECT json_build_object('from', d.rent_from, 'to', d.rent_to) FROM conversations d WHERE d.listing_id = l.id AND ${RENTED} ORDER BY d.rent_to, d.id LIMIT 1) AS "nextRental"`;
+
+/**
+ * Trava o anúncio e confere se há unidades no período: dois aluguéis confirmados juntos não podem levar a mesma cadeira.
+ * Pegar no dia em que outra pessoa devolve é permitido, assim como dois aluguéis por hora no mesmo dia.
+ */
+export async function requireStock(db: Db, listingId: number, conversationId: number, p: { from: string; to: string; units: number }) {
+  const free = (await one<{ n: number }>(
+    `SELECT l.quantity - coalesce((SELECT sum(d.rent_units) FROM conversations d WHERE d.listing_id = l.id AND d.id <> $2
+       AND d.deal_at IS NOT NULL AND d.rent_from < $4 AND d.rent_to > $3), 0)::int AS n
+     FROM listings l WHERE l.id = $1`, [listingId, conversationId, p.from, p.to], db))!.n;
+  if (free >= p.units) return;
+  const message = free > 0 ? `Nesse período só ${free === 1 ? "há 1 unidade livre" : `há ${free} unidades livres`}` : "Nesse período já está tudo alugado";
+  throw new HttpError(409, `${message}. Escolha outras datas${free > 0 ? " ou menos unidades" : ""}.`);
+}

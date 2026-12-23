@@ -9,10 +9,8 @@ import { diff, publicHistory, record, snapshot } from "../listing-history";
 import { personJson, toPerson, type PersonRow } from "../person";
 import { limit, limitByUser } from "../rate-limit";
 import { buildSearch } from "../search";
+import { RENTED, STOCK_COLUMNS } from "../stock";
 import { deleteImages, photoUrl } from "../storage";
-
-/** Negócio confirmado cuja devolução ainda não passou, no horário de Brasília. `d` é a conversa. */
-const RENTED = "d.deal_at IS NOT NULL AND d.rent_to >= (now() AT TIME ZONE 'America/Sao_Paulo')::date";
 
 export const listingsRouter = Router();
 export const meRouter = Router();
@@ -23,7 +21,7 @@ type CardRow = Omit<ListingCard, "thumb"> & { thumbKey: string | null; thumbAvif
 const FROM = "FROM listings l JOIN cities c ON c.id = l.city_id JOIN regions r ON r.id = c.region_id";
 /** `viewer` é o placeholder ($n) com o id de quem está vendo, ou NULL. */
 const cardColumns = (viewer: string) => `
-  l.id, l.title, l.category, l.subcategory, l.quantity, l.delivery, l.status, l.zone, l.neighborhood,
+  l.id, l.title, l.category, l.subcategory, l.quantity, l.delivery, l.status, l.zone, l.neighborhood, ${STOCK_COLUMNS},
   l.price_hour AS "priceHour", l.price_day AS "priceDay", l.price_week AS "priceWeek", l.price_month AS "priceMonth",
   l.condo_fee AS "condoFee", l.iptu, l.removed_reason AS "removedReason",
   l.city_id AS "cityId", c.name AS city, r.uf, r.id AS "regionId", l.created_at AS "createdAt",
@@ -66,6 +64,19 @@ listingsRouter.get("/:id", async (req, res) => {
     photos: photos.map(p => ({ id: p.id, url: photoUrl(p.key, p.avif), thumb: photoUrl(p.thumb_key, p.avif) })),
   };
   res.json({ listing });
+});
+
+/** Mesma categoria, do mais parecido ao menos: tipo igual e perto primeiro. */
+listingsRouter.get("/:id/similar", async (req, res) => {
+  const viewer = await currentUserId(req), id = idParam(req);
+  const l = await one<{ category: string; subcategory: string; city: number; region: string; uf: string }>(
+    `SELECT l.category, l.subcategory, l.city_id AS city, r.id AS region, r.uf ${FROM} WHERE l.id = $1`, [id]);
+  if (!l) throw new HttpError(404, "Este anúncio não está mais disponível.");
+  const items = await rows<CardRow>(
+    `SELECT ${cardColumns("$1")} ${FROM} WHERE l.status = 'active' AND l.id <> $2 AND l.category = $3
+     ORDER BY l.subcategory = $4 DESC, l.city_id = $5 DESC, r.id = $6 DESC, r.uf = $7 DESC, l.created_at DESC, l.id DESC LIMIT 8`,
+    [viewer, id, l.category, l.subcategory, l.city, l.region, l.uf]);
+  res.json({ items: items.map(toCard) });
 });
 
 // Só depois de os dois confirmarem o aluguel na conversa. Continua valendo com o anúncio pausado: é comum pausar o que acabou de alugar.

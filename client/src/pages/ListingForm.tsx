@@ -256,7 +256,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
             : <input id={id} className="input" maxLength={80} inputMode={a.type === "number" ? "decimal" : undefined} value={value} onChange={e => onChange(e.target.value)} {...invalid(id, error)} />}
         </Field>;
       })}
-      <Field id="quantity" label="Quantidade disponível" error={errors.quantity}>
+      <Field id="quantity" label="Quantidade" error={errors.quantity} hint="Quantas você tem ao todo. O que estiver alugado o site desconta sozinho.">
         <input id="quantity" inputMode="numeric" className="input" value={d.quantity || ""} onChange={e => set("quantity", Number(e.target.value.replace(/\D/g, "").slice(0, 6)))} {...invalid("quantity", errors.quantity)} /></Field>
     </div>
     {sub.attrs?.filter(a => a.type === "multi").map(a => {

@@ -1,0 +1,93 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { criarConta, publicar } from "./apoio";
+
+const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+async function pessoa(browser: Browser, nome: string) {
+  const page = await (await browser.newContext()).newPage();
+  await criarConta(page, nome);
+  return page;
+}
+const conversar = async (p: Page, listingId: number) => (await (await p.request.post("/api/conversations", { data: { listingId, body: "Tenho interesse." } })).json()).id as number;
+const fechar = async (p: Page, conversa: number, from: string, to: string, units: number) => (await p.request.post(`/api/conversations/${conversa}/deal`, { data: { from, to, units } })).status();
+const anuncioDe = async (p: Page, id: number) => (await (await p.request.get(`/api/listings/${id}`)).json()).listing;
+
+test("alugar 5 de 10 deixa o anúncio no ar com 5", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Dona Festas");
+  const { id, title } = await publicar(dono.request, { quantity: 10 });
+  await criarConta(page, "Cliente Festeiro");
+  const conversa = await conversar(page, id);
+
+  await page.goto(`/conversas/${conversa}`);
+  await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  await page.getByLabel("Retirada").fill(dia(0));
+  await page.getByLabel("Devolução").fill(dia(3));
+  await page.getByLabel("Unidades").fill("11");
+  await page.getByRole("button", { name: "Enviar para confirmar" }).click();
+  await expect(page.getByText("só há 10 unidades livres")).toBeVisible();
+  await page.getByLabel("Unidades").fill("5");
+  await page.getByRole("button", { name: "Enviar para confirmar" }).click();
+  await expect(page.getByText("Esperando Dona Festas confirmar o negócio: 5 unidades")).toBeVisible();
+  // Proposta ainda não confirmada não tira nada do estoque.
+  expect((await anuncioDe(page, id)).available).toBe(10);
+
+  // O dono só confirma a quantidade que viu.
+  expect(await fechar(dono, conversa, dia(0), dia(3), 4)).toBe(409);
+  await dono.goto(`/conversas/${conversa}`);
+  await expect(dono.getByText("fecharam negócio: 5 unidades")).toBeVisible();
+  await dono.getByRole("button", { name: "Sim, confirmar" }).click();
+  await expect(dono.getByText("Negócio confirmado pelos dois: 5 unidades")).toBeVisible();
+
+  // Continua na busca, agora com 5.
+  await page.goto(`/buscar?q=${encodeURIComponent(title)}`);
+  await expect(page.getByRole("article")).toContainText("5 de 10 disponíveis");
+  await page.goto(`/anuncio/${id}`);
+  await expect(page.getByRole("complementary")).toContainText("5 de 10 disponíveis");
+
+  // Outro cliente leva as 5 que sobram, mas não 6; em outras datas, as 10 estão livres.
+  const outro = await pessoa(browser, "Outro Cliente"), c2 = await conversar(outro, id);
+  expect(await fechar(outro, c2, dia(1), dia(2), 6)).toBe(409);
+  expect(await fechar(outro, c2, dia(3), dia(6), 10)).toBe(200);
+  await outro.request.delete(`/api/conversations/${c2}/deal`);
+  expect(await fechar(outro, c2, dia(1), dia(2), 5)).toBe(200);
+  expect(await fechar(dono, c2, dia(1), dia(2), 5)).toBe(200);
+  expect((await anuncioDe(page, id)).available).toBe(0);
+  await page.goto(`/buscar?q=${encodeURIComponent(title)}`);
+  await expect(page.getByRole("article")).toContainText("Tudo alugado. Primeira devolução em");
+  await dono.goto("/meus-anuncios");
+  await expect(dono.getByText("Tudo alugado. Primeira devolução em")).toBeVisible();
+});
+
+test("dois clientes não levam a mesma unidade, mesmo confirmando juntos", async ({ browser }) => {
+  const [dono, a, b] = await Promise.all(["Dono Unico", "Cliente Um", "Cliente Dois"].map(n => pessoa(browser, n))) as [Page, Page, Page];
+  const { id } = await publicar(dono.request);
+  const [ca, cb] = [await conversar(a, id), await conversar(b, id)];
+  expect([await fechar(a, ca, dia(1), dia(4), 1), await fechar(b, cb, dia(2), dia(3), 1)]).toEqual([200, 200]);
+  const r = await Promise.all([fechar(dono, ca, dia(1), dia(4), 1), fechar(dono, cb, dia(2), dia(3), 1)]);
+  expect(r.sort()).toEqual([200, 409]);
+  expect((await anuncioDe(a, id)).available).toBe(0);
+});
+
+test("anúncios semelhantes: mesma categoria, os mais parecidos primeiro, com o coração", async ({ browser, page }) => {
+  const dono = await pessoa(browser, "Dono Varias");
+  const marca = randomUUID().slice(0, 8);
+  const { id } = await publicar(dono.request, { title: `Base ${marca}` });
+  const { title: perto } = await publicar(dono.request, { title: `Perto ${marca}` });
+  const pausado = await publicar(dono.request, { title: `Pausado ${marca}` });
+  await dono.request.patch(`/api/listings/${pausado.id}/status`, { data: { status: "paused" } });
+
+  const { items } = await (await page.request.get(`/api/listings/${id}/similar`)).json() as { items: { id: number; title: string; category: string; subcategory: string }[] };
+  expect(items.length).toBeLessThanOrEqual(8);
+  expect(items[0]).toMatchObject({ subcategory: "eletricas" });
+  expect(items.every(i => i.category === "ferramentas" && i.id !== id && i.id !== pausado.id)).toBe(true);
+
+  await criarConta(page);
+  await page.goto(`/anuncio/${id}`);
+  const secao = page.getByRole("region", { name: "Anúncios semelhantes" });
+  const cartao = secao.getByRole("article").filter({ hasText: perto });
+  await cartao.getByRole("button", { name: `Favoritar ${perto}` }).click();
+  await expect(cartao.getByRole("button", { name: `Favoritar ${perto}` })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await cartao.getByRole("link", { name: perto }).click();
+  await expect(page.getByRole("heading", { level: 1, name: perto })).toBeVisible();
+});

@@ -1,5 +1,5 @@
 import { Picture } from "./Picture";
-import { brl, listingPath, mainPrice, monthlyTotal, type ListingCard as Card, type PeriodId } from "@shared/listing";
+import { brl, listingPath, mainPrice, monthlyTotal, stockLabel, type ListingCard as Card, type PeriodId } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Heart, Images, Truck } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -59,6 +59,7 @@ export function ListingCard({ listing: l, period, row }: { listing: Card; period
         <Price listing={l} period={period} />
         {monthlyTotal(l) && <p className="text-sm text-muted tabular-nums">{brl(monthlyTotal(l)!)}/mês com condomínio e IPTU</p>}
         {l.delivery && <p className="flex items-center gap-1.5 text-sm text-sky"><Truck className="size-4" strokeWidth={1.75} aria-hidden />Entrega no local</p>}
+        {stockLabel(l) && <p className="text-sm text-sky">{stockLabel(l)}</p>}
         <p className="mt-auto pt-1 text-sm text-muted">
           <span className="block truncate">{l.neighborhood}, {l.city}, {l.uf.toUpperCase()}</span>{when(l.createdAt)}
         </p>

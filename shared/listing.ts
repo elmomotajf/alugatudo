@@ -103,7 +103,8 @@ export type ListingCard = {
   id: number; title: string; category: string; subcategory: string;
   priceHour: number | null; priceDay: number | null; priceWeek: number | null; priceMonth: number | null;
   condoFee: number | null; iptu: number | null;
-  quantity: number; delivery: boolean; status: "active" | "paused" | "removed"; removedReason: string | null;
+  /** Total do anunciante e quantas sobram, descontados os aluguéis em andamento ou já marcados. */
+  quantity: number; available: number; /** O aluguel que termina primeiro, em AAAA-MM-DD. */ nextRental: { from: string; to: string } | null; delivery: boolean; status: "active" | "paused" | "removed"; removedReason: string | null;
   cityId: number; city: string; uf: string; regionId: string; zone: string | null; neighborhood: string;
   createdAt: string; thumb: string | null; photoCount: number; favorite: boolean;
   /** Devolução do último aluguel em aberto: até lá não pode ser excluído. Só vem em Meus anúncios. */
@@ -131,11 +132,15 @@ export type City = { id: number; name: string; regionId: string };
 export type Neighborhood = { name: string; city: City; count: number };
 export type ConversationSummary = {
   id: number; listingId: number; listingTitle: string; thumb: string | null; category: string;
-  other: Person; deal: "none" | "mine" | "theirs" | "done"; /** Período combinado, AAAA-MM-DD. */ rentFrom: string | null; rentTo: string | null; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. Só é liberado com `deal` em "done". */ hasPhone: boolean; /** O que mudou no anúncio depois que o interessado começou a conversa. */ changed: string[]; lastMessage: string; lastAt: string; unread: number;
+  other: Person; deal: "none" | "mine" | "theirs" | "done"; /** Período combinado, AAAA-MM-DD. */ rentFrom: string | null; rentTo: string | null; units: number; quantity: number; reviewed: boolean; /** O anunciante deixou telefone e quem está vendo é o interessado. Só é liberado com `deal` em "done". */ hasPhone: boolean; /** O que mudou no anúncio depois que o interessado começou a conversa. */ changed: string[]; lastMessage: string; lastAt: string; unread: number;
 };
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 
 /** 2026-12-25 vira 25/12/2026, sem passar por fuso horário. */
+/** Situação do estoque em uma frase; nada quando está tudo livre. */
+export const stockLabel = (l: Pick<ListingCard, "quantity" | "available" | "nextRental">) => (!l.nextRental || l.available >= l.quantity ? null
+  : l.available ? `${l.available.toLocaleString("pt-BR")} de ${l.quantity.toLocaleString("pt-BR")} ${l.available === 1 ? "disponível" : "disponíveis"}`
+    : l.quantity === 1 ? `Alugado de ${brDate(l.nextRental.from)} a ${brDate(l.nextRental.to)}` : `Tudo alugado. Primeira devolução em ${brDate(l.nextRental.to)}`);
 export const brDate = (iso: string) => iso.split("-").reverse().join("/");
 
 type Prices = Pick<ListingCard, "priceHour" | "priceDay" | "priceWeek" | "priceMonth">;

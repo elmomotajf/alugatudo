@@ -1,12 +1,12 @@
 import { Picture } from "../components/Picture";
 import { categoryById, subcategoryById } from "@shared/categories";
-import { brDate, brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, type ListingDetail } from "@shared/listing";
+import { brDate, brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, stockLabel, type ListingCard as Card, type ListingDetail } from "@shared/listing";
 import { regionById, regionsOf, stateName } from "@shared/regions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, PackageX, Pencil, Phone, Share2, ShieldCheck, Truck } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { FavoriteButton, Thumb, when } from "@/components/ListingCard";
+import { FavoriteButton, ListingCard, Thumb, when } from "@/components/ListingCard";
 import { PersonPanel } from "@/components/Person";
 import { ReportButton } from "@/components/ReportButton";
 import { HistoryButton } from "@/components/ListingHistory";
@@ -93,6 +93,18 @@ function ShareButton({ title }: { title: string }) {
   );
 }
 
+/** Falha ou lista vazia não aparecem: é só um complemento da página. */
+function Similar({ id }: { id: number }) {
+  const q = useQuery({ queryKey: ["listings", "similar", id], queryFn: () => api<{ items: Card[] }>(`/listings/${id}/similar`).then(r => r.items) });
+  if (!q.data?.length) return null;
+  return (
+    <section aria-labelledby="semelhantes" className="mt-14">
+      <h2 id="semelhantes" className="display text-3xl">Anúncios semelhantes</h2>
+      <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{q.data.map(l => <li key={l.id} className="grid"><ListingCard listing={l} /></li>)}</ul>
+    </section>
+  );
+}
+
 export function ListingPage() {
   const id = listingId(useParams().slug);
   const q = useListing(id);
@@ -106,7 +118,7 @@ export function ListingPage() {
   const main = mainPrice(l)!;
   const lists = (sub?.attrs ?? []).flatMap(a => { const v = l.attrs[a.key]; return Array.isArray(v) && v.length ? [[a.label, v] as const] : []; });
   const details: [string, string][] = (sub?.attrs ?? []).filter(a => a.type !== "multi" && l.attrs[a.key]).map(a => [a.label, `${l.attrs[a.key]}${a.unit ? ` ${a.unit}` : ""}`]);
-  if (l.quantity > 1) details.push(["Quantidade disponível", l.quantity.toLocaleString("pt-BR")]);
+  if (l.quantity > 1) details.push(["Disponível agora", l.available < l.quantity ? `${l.available.toLocaleString("pt-BR")} de ${l.quantity.toLocaleString("pt-BR")}` : l.quantity.toLocaleString("pt-BR")]);
   const crumbs: [string, string][] = [
     [stateName(l.uf), `uf=${l.uf}`],
     ...(regionsOf(l.uf).length > 1 ? [[regionById(l.regionId)!.name, `uf=${l.uf}&regiao=${l.regionId}`] as [string, string]] : []),
@@ -155,15 +167,17 @@ export function ListingPage() {
               {l.deposit && <div className="flex justify-between py-1"><dt>Caução</dt><dd className="tabular-nums text-ink">{brl(l.deposit)}</dd></div>}
             </dl>
             {l.category !== "imoveis" && <p className="mt-2 flex items-center gap-2 text-sm"><Truck className="size-4 text-sky" strokeWidth={1.75} aria-hidden />{l.delivery ? "Entrega no local, a combinar" : "Retirada com o anunciante"}</p>}
+            {stockLabel(l) && <p className="mt-3 border-t border-line pt-3 text-sky">{stockLabel(l)}{!l.available && !l.mine && <span className="block text-sm text-muted">Você pode combinar outra data com o anunciante.</span>}</p>}
             <div className="mt-5">{l.mine
               ? <Link to={`${listingPath(l)}/editar`} className="btn-primary w-full"><Pencil className="size-5" aria-hidden />Editar anúncio</Link>
-              : <Contact l={l} />}</div>
+              : <Contact key={l.id} l={l} />}</div>
           </div>
           <PersonPanel p={l.owner} />
           <p className="flex gap-3 px-1 text-sm text-muted"><ShieldCheck className="size-5 shrink-0 text-sky" strokeWidth={1.75} aria-hidden /><span>Veja o item pessoalmente, registre o estado dele em fotos e faça um contrato simples antes de pagar. <Link to="/seguranca" className="link">Mais dicas</Link></span></p>
           {!l.mine && l.status === "active" && <ReportButton target={{ listingId: l.id }} label="Denunciar anúncio" className="w-full text-muted" />}
         </aside>
       </div>
+      <Similar id={l.id} />
     </div>
   );
 }

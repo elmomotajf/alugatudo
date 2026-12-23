@@ -33,6 +33,9 @@ test("estimativa, conversa entre as duas partes, telefone e favorito", async ({ 
   await expect(page.getByText("aparece quando os dois confirmarem o aluguel")).toBeVisible();
   expect(await telefone()).toBe(403);
   await page.getByRole("button", { name: "Fechamos negócio" }).click();
+  await page.getByRole("dialog").getByLabel("Retirada").fill(dia(3));
+  await page.getByRole("dialog").getByLabel("Devolução").fill(dia(12));
+  await page.getByRole("button", { name: "Enviar para confirmar" }).click();
   await expect(page.getByText("Esperando Dona Oficina confirmar")).toBeVisible();
   expect(await telefone()).toBe(403);
   await paginaDono.goto("/conversas");

@@ -1,4 +1,4 @@
-import { brDate, listingPath, type ListingCard as Card } from "@shared/listing";
+import { brDate, listingPath, stockLabel, type ListingCard as Card } from "@shared/listing";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, PackagePlus } from "lucide-react";
 import { useState } from "react";
@@ -33,7 +33,8 @@ function MyRow({ l }: { l: Card }) {
             {l.status !== "removed" && <button type="button" className="btn-ghost" disabled={status.isPending} onClick={() => status.mutate()}>{l.status === "active" ? "Pausar" : "Reativar"}</button>}
             {!l.rentedUntil && <button type="button" className="btn-ghost text-danger" onClick={() => setConfirm(true)}>Excluir</button>}
           </div>
-          {l.rentedUntil && <p className="mt-2 text-sm text-muted">Alugado até {brDate(l.rentedUntil)}. Só pode ser excluído depois disso. Para tirar do ar, use Pausar.</p>}
+          {l.quantity > 1 && stockLabel(l) && <p className="mt-1 text-sm text-sky">{stockLabel(l)}</p>}
+          {l.rentedUntil && <p className="mt-2 text-sm text-muted">{l.quantity > 1 ? "Tem unidades alugadas" : "Alugado"} até {brDate(l.rentedUntil)}. Só pode ser excluído depois disso. Para tirar do ar, use Pausar.</p>}
         </div>
       </div>
       {error && <Alert>{error.message}</Alert>}
