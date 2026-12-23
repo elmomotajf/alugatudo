@@ -17,7 +17,7 @@ test("da home até o resultado por estado, região e cidade", async ({ page }) =
   await modal.getByRole("button", { name: "Juiz de Fora", exact: true }).click();
   await expect(modal).toBeHidden();
 
-  await page.getByRole("main").getByRole("searchbox").fill("cadeira");
+  await page.getByRole("main").getByRole("combobox", { name: "O que você quer alugar?" }).fill("cadeira");
   await page.getByRole("main").getByRole("button", { name: "Buscar", exact: true }).click();
   await expect(page).toHaveURL(/q=cadeira/);
   await expect(page).toHaveURL(/regiao=mg-32&cidade=3136702/);
@@ -189,4 +189,33 @@ test("imóvel: opcionais, valor total e filtro com condomínio", async ({ page }
   await page.getByLabel("Somar condomínio e IPTU").check();
   await expect(page).toHaveURL(/taxas=1&periodo=mes/);
   await expect(page.getByRole("article")).toContainText(/1\.200\/mês com condomínio/);
+});
+
+test("sugestões ajudam quem não sabe o nome certo ou erra a escrita", async ({ page }) => {
+  await page.goto("/");
+  const campo = page.getByRole("main").getByRole("combobox", { name: "O que você quer alugar?" }), lista = page.getByRole("listbox", { name: "Sugestões" });
+  await campo.click();
+  await expect(lista.getByRole("option", { name: /^Carros/ })).toBeVisible();
+  await campo.fill("ford");
+  await lista.getByRole("option", { name: "Ford em Carros" }).click();
+  await expect(page).toHaveURL(/categoria=veiculos&sub=carros&a_marca=Ford/);
+
+  // No topo do site, com erro de escrita e só pelo teclado.
+  const topo = page.getByRole("banner").getByRole("combobox");
+  await topo.fill("furadera");
+  await expect(lista.getByRole("option").first()).toContainText("Furadeira");
+  await topo.press("ArrowDown");
+  await topo.press("Enter");
+  await expect(page).toHaveURL(/sub=eletricas&q=Furadeira/);
+  await expect(page).not.toHaveURL(/a_marca/);
+  await expect(lista).toBeHidden();
+
+  // Quem ignora as sugestões e não acha nada recebe os caminhos na página.
+  await topo.fill("furadera");
+  await topo.press("Escape");
+  await expect(lista).toBeHidden();
+  await topo.press("Enter");
+  await expect(page).toHaveURL(/q=furadera/);
+  await page.getByRole("main").getByRole("link", { name: "Furadeira" }).click();
+  await expect(page).toHaveURL(/q=Furadeira/);
 });

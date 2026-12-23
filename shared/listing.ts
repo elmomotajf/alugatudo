@@ -111,7 +111,7 @@ export type ListingDetail = ListingCard & {
 export type SearchResult = { items: ListingCard[]; total: number; page: number; pages: number };
 /** `document` já vem pronto para exibir; o CPF, mascarado. */
 export type SessionUser = {
-  id: string; name: string; email: string; phone: string | null; unread: number;
+  id: string; name: string; email: string; emailVerified: boolean; phone: string | null; unread: number;
   admin: boolean; openReports: number;
   accountType: AccountType; legalName: string | null; document: string | null;
 };

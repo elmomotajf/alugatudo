@@ -58,6 +58,13 @@ export async function requireAdmin(req: Request): Promise<string> {
   if (!(await isAdmin(id))) throw new HttpError(403, "Área restrita à moderação.");
   return id;
 }
+/** Para publicar, conversar e ver telefone. Sem envio de e-mail configurado, não há como exigir. */
+export async function requireVerified(req: Request): Promise<string> {
+  const id = await requireUser(req);
+  if (config.mail && !(await one("SELECT 1 FROM users WHERE id = $1 AND email_verified_at IS NOT NULL", [id])))
+    throw new HttpError(403, "Confirme seu e-mail para continuar. O link está na sua caixa de entrada, e você pode pedir outro em Conta.");
+  return id;
+}
 export async function requireUser(req: Request): Promise<string> {
   const id = await currentUserId(req);
   if (!id) throw new HttpError(401, "Entre na sua conta para continuar.");

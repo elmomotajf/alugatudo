@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { cpf, criarConta, publicar } from "./apoio";
+import { anuncio, confirmar, cpf, criarConta, linkDeConfirmacao, publicar, recebidos } from "./apoio";
 
 test("empresa se cadastra com CNPJ e aparece como empresa", async ({ page }) => {
   const celular = test.info().project.name === "celular";
@@ -12,7 +12,8 @@ test("empresa se cadastra com CNPJ e aparece como empresa", async ({ page }) => 
   await expect(page.getByLabel("CNPJ")).toHaveValue("12.ABC.345/01DE-36");
   await page.getByLabel("Razão social").fill("Andaimes do Vale Ltda");
   await page.getByLabel("Nome fantasia").fill("Vale Andaimes");
-  await page.getByLabel("E-mail").fill(`vale-${Date.now()}-${celular}@exemplo.com`);
+  const email = `vale-${Date.now()}-${celular}@exemplo.com`;
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill("senha-segura");
   const criar = page.getByRole("button", { name: "Criar conta" });
   await criar.click();
@@ -25,6 +26,7 @@ test("empresa se cadastra com CNPJ e aparece como empresa", async ({ page }) => 
   await expect(page.getByText("Andaimes do Vale Ltda")).toBeVisible();
   await expect(page.getByText("12.ABC.345/01DE-35")).toBeVisible();
 
+  await confirmar(page.request, email);
   const { id, title } = await publicar(page.request);
   await page.goto(`/anuncio/${id}`);
   await expect(page.getByText("Vale Andaimes")).toBeVisible();
@@ -35,22 +37,23 @@ test("empresa se cadastra com CNPJ e aparece como empresa", async ({ page }) => 
 
 test("CPF é único, fica mascarado e nunca sai na API pública", async ({ page, playwright, baseURL }) => {
   const document = cpf();
-  const conta = { accountType: "pf", name: "Bia", document, email: `${randomUUID()}@exemplo.com`, password: "senha-segura" };
+  const conta = { accountType: "pf", name: "Bia", document, email: `${randomUUID()}@exemplo.com`, password: "senha-segura", terms: true };
   expect((await page.request.post("/api/auth/register", { data: conta })).status()).toBe(201);
   const me = await (await page.request.get("/api/auth/me")).text();
   expect(me).toContain(`***.***.${document.slice(6, 9)}-**`);
   expect(me).not.toContain(document);
 
+  await confirmar(page.request, conta.email);
   const { id } = await publicar(page.request);
   const outra = await playwright.request.newContext({ baseURL });
-  const anuncio = await (await outra.get(`/api/listings/${id}`)).text();
-  expect(anuncio).toContain('"accountType":"pf"');
-  expect(anuncio).not.toContain(document.slice(6, 9) + "-**");
+  const publico = await (await outra.get(`/api/listings/${id}`)).text();
+  expect(publico).toContain('"accountType":"pf"');
+  expect(publico).not.toContain(document.slice(6, 9) + "-**");
 
   const repetida = await outra.post("/api/auth/register", { data: { ...conta, email: `${randomUUID()}@exemplo.com` } });
   expect(repetida.status()).toBe(409);
   expect((await repetida.json()).error.fields).toEqual({ document: "CPF já cadastrado" });
-  for (const invalida of [{ ...conta, document: "12345678900" }, { ...conta, accountType: "pj" }, { ...conta, accountType: "x" }])
+  for (const invalida of [{ ...conta, document: "12345678900" }, { ...conta, accountType: "pj" }, { ...conta, accountType: "x" }, { ...conta, terms: false }])
     expect((await outra.post("/api/auth/register", { data: invalida })).status()).toBe(400);
   await outra.dispose();
 });
@@ -64,4 +67,58 @@ test("trocar o tipo de conta limpa o documento digitado", async ({ page }) => {
   await expect(page.getByLabel("CPF")).toHaveValue("529.982.247-25");
   await page.getByText("Empresa", { exact: true }).click();
   await expect(page.getByLabel("CNPJ")).toHaveValue("");
+});
+
+test("só anuncia e conversa depois de confirmar o e-mail, que dá para corrigir", async ({ page, browser }) => {
+  const dono = await browser.newContext(), d = await dono.newPage();
+  await criarConta(d);
+  const { id } = await publicar(d.request);
+  await dono.close();
+
+  const errado = `${randomUUID()}@exemplo.com`, certo = `${randomUUID()}@exemplo.com`;
+  await page.goto("/entrar?volta=/anunciar");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.getByLabel("Nome").fill("Cliente Novo");
+  await page.getByLabel("CPF").fill(cpf());
+  await page.getByLabel("E-mail").fill(errado);
+  await page.getByLabel("Senha").fill("senha-segura");
+  // O aceite vem marcado; sem ele a conta não é criada.
+  const aceite = page.getByRole("checkbox", { name: /Li e concordo com os Termos de Uso e a Política de Privacidade/ });
+  await expect(aceite).toBeChecked();
+  await aceite.uncheck();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByLabel("Nome")).toBeVisible();
+  await aceite.check();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { name: "Confirme seu e-mail" })).toBeVisible();
+  const barrado = async () => [
+    (await page.request.post("/api/listings", { data: anuncio() })).status(),
+    (await page.request.post("/api/conversations", { data: { listingId: id, body: "Oi" } })).status(),
+    (await page.request.get(`/api/listings/${id}/phone`)).status(),
+    (await page.request.post("/api/uploads", { data: Buffer.from("x"), headers: { "Content-Type": "image/jpeg" } })).status()];
+  expect(await barrado()).toEqual([403, 403, 403, 403]);
+  const antigo = await linkDeConfirmacao(page.request, errado);
+
+  await page.getByRole("button", { name: "Corrigir e-mail" }).click();
+  await page.getByLabel("E-mail correto").fill(certo);
+  await page.getByRole("button", { name: "Salvar e enviar" }).click();
+  await expect(page.getByRole("status")).toContainText("Link enviado");
+  await page.goto("/");
+  await expect(page.getByText("Confirme seu e-mail para anunciar")).toBeVisible();
+
+  // O link do e-mail errado não vale mais.
+  await page.goto(antigo);
+  await expect(page.getByRole("alert")).toContainText("venceu ou não vale mais");
+  const link = await linkDeConfirmacao(page.request, certo);
+  await page.goto("/");
+  await page.goto(link);
+  await expect(page.getByRole("status")).toContainText("E-mail confirmado");
+  await page.getByRole("main").getByRole("link", { name: "Anunciar grátis" }).click();
+  await expect(page.getByRole("button", { name: /^Ferramentas e obra/ })).toBeVisible();
+  await expect(page.getByText("Confirme seu e-mail")).toHaveCount(0);
+  await publicar(page.request);
+  // Confirmado, o e-mail não muda mais por aqui nem gera novos envios.
+  await page.request.post("/api/auth/confirm/send", { data: { email: errado } });
+  expect((await (await page.request.get("/api/auth/me")).json()).user.email).toBe(certo);
+  expect(await recebidos(page.request, certo)).toHaveLength(1);
 });

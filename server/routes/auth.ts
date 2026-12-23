@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { displayName, newPassword, registerInput } from "../../shared/account";
-import { company } from "../../shared/company";
+import { company, POLICIES_DATE } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
 import { currentUserId, endSession, hashPassword, requireUser, sha, startSession, verifyPassword } from "../auth";
@@ -17,15 +17,16 @@ export const authRouter = Router();
 const limiter = limit("auth", 15, config.authLimit, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
 
 const phone = z.union([z.literal("").transform(() => null), phoneSchema]);
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200));
 const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1, "Informe a senha").max(200) });
 
 async function loadUser(id: string): Promise<SessionUser | undefined> {
   const user = await one<SessionUser>(
-    `SELECT u.id, u.name, u.email, u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin,
+    `SELECT u.id, u.name, u.email, (u.email_verified_at IS NOT NULL OR $2) AS "emailVerified", u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin,
        CASE WHEN u.is_admin THEN (SELECT count(*)::int FROM reports WHERE outcome IS NULL) ELSE 0 END AS "openReports",
        (SELECT count(*)::int FROM messages m JOIN conversations c ON c.id = m.conversation_id
         WHERE (c.owner_id = u.id OR c.renter_id = u.id) AND m.sender_id <> u.id AND m.read_at IS NULL) AS unread
-     FROM users u WHERE u.id = $1`, [id]);
+     FROM users u WHERE u.id = $1`, [id, !config.mail]);
   if (user?.document) user.document = user.accountType === "pj" ? formatCnpj(user.document) : maskCpf(user.document);
   return user;
 }
@@ -39,9 +40,9 @@ authRouter.post("/register", limiter, async (req, res) => {
   const body = parse(registerInput, req.body);
   const [name, legalName] = body.accountType === "pj" ? [body.tradeName || body.legalName, body.legalName] : [body.name, null];
   const user = await one<{ id: string }>(
-    `INSERT INTO users (account_type, name, legal_name, document, email, password_hash) VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO users (account_type, name, legal_name, document, email, password_hash, terms_version, terms_accepted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
      ON CONFLICT DO NOTHING RETURNING id`,
-    [body.accountType, name, legalName, body.document, body.email, await hashPassword(body.password)]);
+    [body.accountType, name, legalName, body.document, body.email, await hashPassword(body.password), POLICIES_DATE]);
   if (!user) {
     const sameEmail = await one("SELECT 1 FROM users WHERE email = $1", [body.email]);
     if (sameEmail) throw new HttpError(409, "Já existe uma conta com este e-mail.", { email: "E-mail já cadastrado" });
@@ -50,6 +51,7 @@ authRouter.post("/register", limiter, async (req, res) => {
   }
   await startSession(res, user.id);
   res.status(201).json({ user: await loadUser(user.id) });
+  if (config.mail) background("confirmação de e-mail", sendConfirmLink(user.id));
 });
 
 // Mesmo trabalho e mesma resposta quando o e-mail não existe, para não revelar quem tem conta.
@@ -62,6 +64,54 @@ authRouter.post("/login", limiter, async (req, res) => {
   if (user.suspended_reason) throw new HttpError(403, `Conta suspensa pela moderação. Motivo: ${user.suspended_reason} Para contestar, escreva para ${company("securityEmail")}.`);
   await startSession(res, user.id);
   res.json({ user: await loadUser(user.id) });
+});
+
+/** Devolve false quando a conta já pediu links demais na última hora. */
+async function sendConfirmLink(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const sent = await one<{ email: string }>(
+    `INSERT INTO email_confirmations (token_hash, user_id, email, expires_at) SELECT $1, u.id, u.email, now() + interval '1 day' FROM users u
+     WHERE u.id = $2 AND (SELECT count(*) FROM email_confirmations c WHERE c.user_id = u.id AND c.created_at > now() - interval '1 hour') < 4 RETURNING email`,
+    [sha(token), userId]);
+  if (!sent) return false;
+  await sendMail({ to: sent.email, subject: "Confirme seu e-mail no AlugaTudo", text: `Olá!
+
+Falta só confirmar seu e-mail para anunciar e conversar no AlugaTudo. Abra o link:
+
+${config.appOrigin}/confirmar-email#${token}
+
+Ele vale por 24 horas.
+
+Se você não criou uma conta, ignore este e-mail.` });
+  return true;
+}
+
+authRouter.post("/confirm/send", limiter, async (req, res) => {
+  const id = await requireUser(req);
+  const { email } = parse(z.object({ email: emailSchema }), req.body);
+  const user = await one<{ email: string; email_verified_at: Date | null }>("SELECT email, email_verified_at FROM users WHERE id = $1", [id]);
+  if (user!.email_verified_at) return void res.json({ user: await loadUser(id) });
+  if (email !== user!.email) {
+    if (await one("SELECT 1 FROM users WHERE email = $1", [email])) throw new HttpError(409, "Já existe uma conta com este e-mail.", { email: "E-mail já cadastrado" });
+    // Só antes de confirmar: depois disso o e-mail é a chave da conta.
+    await pool.query("UPDATE users SET email = $2 WHERE id = $1 AND email_verified_at IS NULL", [id, email]);
+  }
+  const sent = await sendConfirmLink(id).catch((err: unknown) => {
+    console.error("confirmação de e-mail:", err);
+    throw new HttpError(502, "Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.");
+  });
+  if (!sent) throw new HttpError(429, "Já enviamos vários links. Olhe a caixa de spam ou tente de novo em uma hora.");
+  res.json({ user: await loadUser(id) });
+});
+
+// O link pode ser aberto mais de uma vez: antivírus e prévias de e-mail costumam visitá-lo antes da pessoa.
+authRouter.post("/confirm", limiter, async (req, res) => {
+  const { token } = parse(z.object({ token: z.string().max(100) }), req.body);
+  const ok = await one(
+    `UPDATE users u SET email_verified_at = coalesce(u.email_verified_at, now()) FROM email_confirmations c
+     WHERE c.token_hash = $1 AND c.expires_at > now() AND u.id = c.user_id AND u.email = c.email RETURNING u.id`, [sha(token)]);
+  if (!ok) throw new HttpError(400, "Este link venceu ou não vale mais. Entre na sua conta e peça outro.");
+  res.json({ ok: true });
 });
 
 async function sendResetLink(email: string) {
@@ -87,7 +137,7 @@ Se não foi você, ignore este e-mail. Sua senha continua a mesma.` });
 authRouter.post("/forgot", limiter, (req, res) => {
   if (!config.mail && config.production)
     throw new HttpError(503, `A recuperação por e-mail ainda não está ligada. Escreva para ${company("securityEmail")}.`);
-  const { email } = parse(z.object({ email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)) }), req.body);
+  const { email } = parse(z.object({ email: emailSchema }), req.body);
   // Responde antes de procurar a conta: nem o texto nem o tempo revelam se o e-mail existe.
   res.json({ ok: true });
   background("recuperação de senha", sendResetLink(email));
@@ -100,9 +150,10 @@ authRouter.post("/reset", limiter, async (req, res) => {
     const reset = await one<{ user_id: string }>("DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now() RETURNING user_id", [sha(token)], db);
     if (!reset) throw new HttpError(400, "Este link já foi usado ou venceu. Peça outro.");
     await db.query("DELETE FROM password_resets WHERE user_id = $1", [reset.user_id]);
+    // O link chegou ao e-mail da conta, então também serve de confirmação.
     // Quem estava com a conta aberta em outro aparelho precisa entrar de novo.
     await db.query("DELETE FROM sessions WHERE user_id = $1", [reset.user_id]);
-    return one<{ email: string }>("UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING email", [reset.user_id, hash], db);
+    return one<{ email: string }>("UPDATE users SET password_hash = $2, email_verified_at = coalesce(email_verified_at, now()) WHERE id = $1 RETURNING email", [reset.user_id, hash], db);
   });
   res.json({ ok: true });
   background("aviso de senha trocada", sendMail({ to: user!.email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
@@ -114,6 +165,7 @@ Se não foi você, crie outra senha agora em ${config.appOrigin}/recuperar-senha
 
 export const deleteExpiredTokens = async () => {
   await pool.query("DELETE FROM password_resets WHERE expires_at < now()");
+  await pool.query("DELETE FROM email_confirmations WHERE expires_at < now()");
   await pool.query("DELETE FROM sessions WHERE expires_at < now()");
 };
 

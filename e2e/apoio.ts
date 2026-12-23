@@ -10,10 +10,25 @@ export function cpf(): string {
   return cpf();
 }
 
+type Mail = { from: string; to: string[]; subject: string; text: string };
+const correio = `http://localhost:${Number(process.env.E2E_PORT ?? 4100) + 100}`;
+export const recebidos = async (r: APIRequestContext, email: string) => ((await (await r.get(correio)).json()) as Mail[]).filter(m => m.to.includes(email));
+/** Espera o e-mail de confirmação chegar e devolve o link. */
+export async function linkDeConfirmacao(r: APIRequestContext, email: string) {
+  const buscar = async () => (await recebidos(r, email)).filter(m => m.subject.startsWith("Confirme")).map(m => /http\S+\/confirmar-email#\S+/.exec(m.text)![0]).at(-1);
+  await expect.poll(buscar).toBeTruthy();
+  return (await buscar())!;
+}
+export async function confirmar(r: APIRequestContext, email: string) {
+  const token = (await linkDeConfirmacao(r, email)).split("#")[1];
+  expect((await r.post("/api/auth/confirm", { data: { token } })).status()).toBe(200);
+}
+
 export async function criarConta(page: Page, name = "Pessoa Teste") {
   const email = `${randomUUID()}@exemplo.com`;
   // page.request divide os cookies com a página: ela já abre logada.
-  expect((await page.request.post("/api/auth/register", { data: { accountType: "pf", name, document: cpf(), email, password: "senha-segura" } })).status()).toBe(201);
+  expect((await page.request.post("/api/auth/register", { data: { accountType: "pf", name, document: cpf(), email, password: "senha-segura", terms: true } })).status()).toBe(201);
+  await confirmar(page.request, email);
   return email;
 }
 

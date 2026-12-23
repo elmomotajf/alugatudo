@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AccountType } from "../../shared/account";
 import { categoryById, subcategoryById } from "../../shared/categories";
 import { listingInput, searchWords, type ListingCard, type ListingDetail, type SearchResult } from "../../shared/listing";
-import { currentUserId, isAdmin, requireUser } from "../auth";
+import { currentUserId, isAdmin, requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
 import { limit } from "../rate-limit";
@@ -65,7 +65,7 @@ listingsRouter.get("/:id", async (req, res) => {
 // Telefone exige login e tem limite próprio: é o alvo óbvio de robôs de coleta.
 const phoneLimiter = limit("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
 listingsRouter.get("/:id/phone", phoneLimiter, async (req, res) => {
-  const viewer = await requireUser(req);
+  const viewer = await requireVerified(req);
   const l = await one<{ phone: string | null }>(
     "SELECT phone FROM listings WHERE id = $1 AND (status = 'active' OR user_id = $2)", [idParam(req), viewer]);
   if (!l?.phone) throw new HttpError(404, "Este anunciante atende só pelo chat.");
@@ -109,7 +109,7 @@ export async function createListing(userId: string, input: Input): Promise<numbe
 
 const publishLimiter = limit("publicar", 60, 40, "Muitos anúncios em pouco tempo. Tente de novo em uma hora.");
 listingsRouter.post("/", publishLimiter, async (req, res) => {
-  const userId = await requireUser(req);
+  const userId = await requireVerified(req);
   res.status(201).json({ id: await createListing(userId, parse(listingInput, req.body)) });
 });
 

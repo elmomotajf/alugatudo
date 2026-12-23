@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ConfirmEmail } from "@/components/ConfirmEmail";
 import { Alert, Field, formatPhone, invalid, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useRequiredUser, useTitle } from "@/lib/session";
@@ -21,6 +22,7 @@ function Profile({ user }: { user: SessionUser }) {
   const errors = save.error instanceof ApiError ? save.error.fields : {};
   const row = "flex min-h-14 w-full items-center gap-3 border-b border-line text-left hover:text-sky";
   return <>
+    {!user.emailVerified && <div className="mt-6"><ConfirmEmail user={user} /></div>}
     <nav aria-label="Sua conta" className="mt-6">
       <Link to="/meus-anuncios" className={row}><LayoutList className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Meus anúncios<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       <Link to="/favoritos" className={row}><Heart className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Favoritos<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>

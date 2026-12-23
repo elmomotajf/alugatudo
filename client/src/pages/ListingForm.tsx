@@ -13,6 +13,7 @@ import { Alert, Field, formatPhone, invalid, MoneyInput, Spinner } from "@/compo
 import { api, ApiError, uploadPhoto } from "@/lib/api";
 import { shrinkPhoto } from "@/lib/photo";
 import { cityPlace, placeLabel, type Place } from "@/lib/place";
+import { ConfirmEmail } from "@/components/ConfirmEmail";
 import { useRequiredUser, useTitle } from "@/lib/session";
 import { listingId, useListing } from "./ListingPage";
 
@@ -388,6 +389,7 @@ export function ListingForm() {
   const q = useListing(slug ? listingId(slug) : 0);
   useTitle(slug ? "Editar anúncio" : "Anunciar grátis");
   if (!user) return <Spinner />;
+  if (!slug && !user.emailVerified) return <div className="mx-auto max-w-2xl px-4 pt-10"><h1 className="display mb-6 text-4xl">Anunciar grátis</h1><ConfirmEmail user={user} /></div>;
   if (!slug) return <Editor user={user} />;
   if (q.isError || (q.data && !q.data.mine)) return <div className="mx-auto max-w-2xl px-4 pt-10"><Alert>{q.error?.message ?? "Este anúncio não é seu."}</Alert></div>;
   return q.data ? <Editor user={user} listing={q.data} /> : <Spinner />;

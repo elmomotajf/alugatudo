@@ -14,10 +14,11 @@ export function Auth() {
   const [creating, setCreating] = useState(false);
   const [v, setV] = useState({ name: "", legalName: "", tradeName: "", document: "", email: "", password: "" });
   const [type, setType] = useState<AccountType>("pf");
+  const [terms, setTerms] = useState(true);
   const company = type === "pj", login = { email: v.email, password: v.password };
   const account: RegisterInput = company
-    ? { accountType: "pj", ...login, legalName: v.legalName, tradeName: v.tradeName, document: v.document }
-    : { accountType: "pf", ...login, name: v.name, document: v.document };
+    ? { accountType: "pj", ...login, terms: terms as true, legalName: v.legalName, tradeName: v.tradeName, document: v.document }
+    : { accountType: "pf", ...login, terms: terms as true, name: v.name, document: v.document };
   useTitle(creating ? "Criar conta" : "Entrar");
   const back = params.get("volta") ?? "/";
   const send = useMutation({
@@ -59,7 +60,13 @@ export function Auth() {
         </>}
         {input("email", "E-mail", { type: "email", autoComplete: "email" })}
         {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? "Pelo menos 8 caracteres." : undefined })}
-        {creating && <p className="text-sm text-muted">Ao criar a conta, você declara ter 18 anos ou mais, concorda com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e confirma que leu a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>.</p>}
+        {creating && <div>
+          <label className="flex cursor-pointer items-start gap-3 py-1">
+            <input type="checkbox" required checked={terms} onChange={e => setTerms(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand" {...invalid("terms", errors.terms)} />
+            <span>Li e concordo com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>, e tenho 18 anos ou mais.</span>
+          </label>
+          {errors.terms && <p id="terms-error" className="text-danger">{errors.terms}</p>}
+        </div>}
         {send.isError && <Alert>{send.error.message}</Alert>}
         <button className="btn-primary w-full" disabled={send.isPending}>{creating ? "Criar conta" : "Entrar"}</button>
       </form>

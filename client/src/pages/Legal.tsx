@@ -102,7 +102,7 @@ export const Privacy = () => (
     </S>
     <S title="3. Quais dados tratamos e para quê">
       <Table head={["Situação", "Dados", "Para quê", "Base legal (LGPD)"]} rows={[
-        ["Cadastro e acesso", "Nome, e-mail, telefone (opcional) e senha, guardada só como código irreversível", "Criar sua conta e confirmar o acesso", "Execução de contrato (art. 7º, V)"],
+        ["Cadastro e acesso", "Nome, e-mail, telefone (opcional), senha, guardada só como código irreversível, e a data e a versão dos termos que você aceitou", "Criar sua conta, confirmar que o e-mail é seu e controlar o acesso", "Execução de contrato (art. 7º, V)"],
         ["CPF ou CNPJ", "CPF da pessoa física; CNPJ, razão social e nome fantasia da empresa", "Limitar a uma conta por documento e desestimular fraudes. Conferimos os dígitos, mas não consultamos a Receita Federal", "Execução de contrato (art. 7º, V) e legítimo interesse (art. 7º, IX)"],
         ["Anúncios", "Título, descrição, fotos, preços, características, cidade, bairro, CEP e telefone de contato", "Publicar o anúncio e mostrá-lo nas buscas. Removemos das fotos os dados ocultos, como a localização do GPS", "Execução de contrato (art. 7º, V)"],
         ["Conversas e favoritos", "Mensagens, data, hora, leitura e anúncios que você salvou", "Permitir a conversa entre as partes e guardar sua lista", "Execução de contrato (art. 7º, V)"],
@@ -119,7 +119,7 @@ export const Privacy = () => (
         <><strong>Quem tem conta</strong> e pede para ver o telefone recebe o número informado no anúncio. Se preferir, deixe em branco e atenda só pelo chat.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio. O CPF aparece mascarado até para você.</>,
         <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
-        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos, e Resend, que entrega os e-mails de recuperação de senha.</>,
+        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos, e Resend, que entrega os e-mails de confirmação e de recuperação de senha.</>,
         <><strong>Consulta de CEP:</strong> o CEP digitado é enviado à BrasilAPI e, se preciso, ao ViaCEP, sem nada que identifique você.</>,
         <><strong>Autoridades</strong>, quando a lei ou uma ordem judicial exigir. Os registros de acesso ficam sob sigilo e só são entregues por ordem judicial.</>,
       ]} />
@@ -133,6 +133,7 @@ export const Privacy = () => (
         ["Fotos enviadas e não publicadas", "Cerca de 1 dia"],
         ["Sessão de acesso", "30 dias, ou até você sair da conta"],
         ["Link para trocar a senha", "1 hora, ou até ser usado"],
+        ["Link para confirmar o e-mail", "Cerca de 1 dia"],
         ["Denúncias", "Até a análise e por mais 1 ano, mesmo que o anúncio ou a conversa sejam excluídos"],
         ["Registros de acesso", "6 meses, mesmo que a conta seja encerrada antes. Depois são apagados automaticamente"],
       ]} />

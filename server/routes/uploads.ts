@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import express, { Router } from "express";
 import sharp from "sharp";
-import { requireUser } from "../auth";
+import { requireVerified } from "../auth";
 import { background } from "../background";
 import { config } from "../config";
 import { one, pool, rows } from "../db";
@@ -16,13 +16,13 @@ const WEBP = { quality: 80, smartSubsample: true };
 
 // A sessão é conferida antes de ler o corpo: visitante anônimo não ocupa memória com 12 MB.
 uploadsRouter.post("/", async (req, _res, next) => {
-  await requireUser(req);
+  await requireVerified(req);
   if (!config.photos) throw new HttpError(503, "O envio de fotos ainda não está ligado.");
   next();
 },
   express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "12mb" }),
   async (req, res) => {
-    const userId = await requireUser(req);
+    const userId = await requireVerified(req);
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(415, "Envie uma foto JPG, PNG ou WebP.");
     const drafts = await one<{ n: number }>("SELECT count(*)::int AS n FROM images WHERE user_id = $1 AND listing_id IS NULL", [userId]);
     if (drafts!.n >= MAX_DRAFTS) throw new HttpError(429, "Você tem muitas fotos sem anúncio. Publique o anúncio ou tente amanhã.");

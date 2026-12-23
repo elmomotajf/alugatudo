@@ -38,7 +38,7 @@ const LIST: Demo[] = [
 /** Anúncios fictícios para desenvolvimento e testes. */
 export async function seed() {
   const user = await one<{ id: string }>(
-    "INSERT INTO users (account_type, name, legal_name, document, email, password_hash, phone) VALUES ('pj', 'Locadora Demonstração', 'Locadora Demonstração Ltda', '11222333000181', $1, $2, '32999990000') ON CONFLICT DO NOTHING RETURNING id",
+    "INSERT INTO users (account_type, name, legal_name, document, email, password_hash, phone, email_verified_at) VALUES ('pj', 'Locadora Demonstração', 'Locadora Demonstração Ltda', '11222333000181', $1, $2, '32999990000', now()) ON CONFLICT DO NOTHING RETURNING id",
     [DEMO.email, await hashPassword(DEMO.password)]);
   if (!user) return void console.log("exemplos já existem, nada a fazer");
   for (const [category, subcategory, title, description, attrs, p, cityId, neighborhood, zone] of [...LIST].reverse()) {

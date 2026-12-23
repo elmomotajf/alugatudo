@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import type { ChatMessage, ConversationSummary } from "../../shared/listing";
-import { requireUser } from "../auth";
+import { requireUser, requireVerified } from "../auth";
 import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
 import { limit } from "../rate-limit";
@@ -41,7 +41,7 @@ chatRouter.get("/:id", async (req, res) => {
 });
 
 chatRouter.post("/", limiter, async (req, res) => {
-  const userId = await requireUser(req);
+  const userId = await requireVerified(req);
   const input = parse(body.extend({ listingId: z.number().int().positive().max(2_147_483_647) }), req.body);
   const id = await tx(async db => {
     const l = await one<{ user_id: string }>("SELECT user_id FROM listings WHERE id = $1 AND status = 'active'", [input.listingId], db);
@@ -59,7 +59,7 @@ chatRouter.post("/", limiter, async (req, res) => {
 });
 
 chatRouter.post("/:id/messages", limiter, async (req, res) => {
-  const userId = await requireUser(req);
+  const userId = await requireVerified(req);
   const input = parse(body, req.body);
   const sent = await one(
     `INSERT INTO messages (conversation_id, sender_id, body)

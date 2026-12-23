@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { anuncio, continuar, cpf, criarConta, enviarFoto, foto, publicar } from "./apoio";
+import { confirmar, anuncio, continuar, cpf, criarConta, enviarFoto, foto, publicar } from "./apoio";
 
 test("foto pesada é reduzida no aparelho antes do envio", async ({ page }) => {
   await criarConta(page);
@@ -29,11 +29,14 @@ test("anuncia do zero: cadastro, categoria, fotos, publicação e edição", asy
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.getByLabel("Nome").fill("Marina Locações");
   await page.getByLabel("CPF").fill(cpf());
-  await page.getByLabel("E-mail").fill(`marina-${Date.now()}-${test.info().project.name}@exemplo.com`);
+  const email = `marina-${Date.now()}-${test.info().project.name}@exemplo.com`;
+  await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill("senha-segura");
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await expect(page).toHaveURL(/\/anunciar$/);
+  await confirmar(page.request, email);
+  await page.reload();
   await page.getByRole("button", { name: /^Ferramentas e obra/ }).click();
 
   // Título: vazio não passa, e o foco vai para o campo.

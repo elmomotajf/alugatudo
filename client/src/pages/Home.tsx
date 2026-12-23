@@ -9,6 +9,7 @@ import { BrazilMap, useCounts } from "@/components/BrazilMap";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { ListingCard } from "@/components/ListingCard";
 import { PlaceButton } from "@/components/PlacePicker";
+import { SearchBox } from "@/components/SearchBox";
 import { Alert, Empty, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { inPlace, loadPlace, placeParams, savePlace } from "@/lib/place";
@@ -23,6 +24,7 @@ export function Home() {
   const local = new URLSearchParams(placeParams(place));
   const recent = useQuery({ queryKey: ["listings", `${local}`], queryFn: () => api<SearchResult>(`/listings?${local}`) });
   const href = (extra: Record<string, string>) => `/buscar?${new URLSearchParams({ ...placeParams(place), ...extra })}`;
+  const search = () => navigate(href(q.trim() ? { q: q.trim() } : {}));
   const pickState = (uf: string) => { savePlace({ uf }); setPlace({ uf }); };
   const uf = place.uf;
 
@@ -31,12 +33,12 @@ export function Home() {
       <div className="min-w-0">
         <h1 className="display text-6xl leading-[0.92] sm:text-8xl">Alugue qualquer coisa</h1>
         <p className="mt-5 max-w-lg text-lg text-muted">Do carro à betoneira, da câmera às cadeiras da festa. Encontre perto de você e combine direto com o dono.</p>
-        <form role="search" className="panel mt-8 flex flex-col gap-2 p-2 sm:flex-row sm:items-center"
-          onSubmit={e => { e.preventDefault(); navigate(href(q.trim() ? { q: q.trim() } : {})); }}>
-          <input type="search" aria-label="O que você quer alugar?" placeholder="O que você quer alugar?" value={q} onChange={e => setQ(e.target.value)}
-            className="min-h-12 min-w-0 flex-1 rounded-md bg-transparent px-3 text-lg" />
-          <PlaceButton value={place} onChange={setPlace} className="rounded-md px-3 hover:bg-raised sm:max-w-56 sm:border-l sm:border-line" />
-          <button className="btn-primary min-h-12 px-6"><Search className="size-5" aria-hidden />Buscar</button>
+        <form role="search" className="panel relative z-20 mt-8 flex flex-wrap items-center gap-2 p-2 sm:flex-nowrap"
+          onSubmit={e => { e.preventDefault(); search(); }}>
+          {/* No celular a lista abre logo abaixo da linha do campo, sem tapar o botão Buscar. */}
+          <SearchBox listClass="top-14 sm:top-full" value={q} onChange={setQ} onPick={s => navigate(href(s.params))} onSearch={search} className="min-h-12 w-full rounded-md bg-transparent px-3 text-lg" />
+          <PlaceButton value={place} onChange={setPlace} className="rounded-md px-3 hover:bg-raised max-sm:order-1 max-sm:w-full sm:max-w-56 sm:border-l sm:border-line" />
+          <button className="btn-primary min-h-12 px-4 sm:px-6"><Search className="size-5" aria-hidden />Buscar</button>
         </form>
       </div>
       <div className="mx-auto w-full max-w-lg max-lg:hidden"><BrazilMap value={uf} onPick={pickState} /></div>

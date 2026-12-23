@@ -1,6 +1,7 @@
 import { CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { SearchBox } from "@/components/SearchBox";
 import { loadPlace, placeParams } from "@/lib/place";
 import { useSession } from "@/lib/session";
 
@@ -16,15 +17,18 @@ function HeaderSearch() {
   const onSearch = pathname === "/buscar";
   const [q, setQ] = useState(params.get("q") ?? "");
   useEffect(() => setQ(params.get("q") ?? ""), [params]);
+  const search = () => {
+    const next = onSearch ? new URLSearchParams(params) : new URLSearchParams(placeParams(loadPlace()));
+    next.delete("pagina");
+    if (q.trim()) next.set("q", q.trim()); else next.delete("q");
+    navigate(`/buscar?${next}`);
+  };
+  // A sugestão começa uma busca nova: do que já estava filtrado, só o lugar continua.
+  const here = Object.fromEntries([...params].filter(([k]) => ["uf", "regiao", "cidade", "zona", "bairro"].includes(k)));
   return (
-    <form role="search" className="relative min-w-0 flex-1 md:max-w-md" onSubmit={e => {
-      e.preventDefault();
-      const next = onSearch ? new URLSearchParams(params) : new URLSearchParams(placeParams(loadPlace()));
-      next.delete("pagina");
-      if (q.trim()) next.set("q", q.trim()); else next.delete("q");
-      navigate(`/buscar?${next}`);
-    }}>
-      <input type="search" aria-label="O que você quer alugar?" placeholder="O que você quer alugar?" value={q} onChange={e => setQ(e.target.value)} className="input pr-12" />
+    <form role="search" className="relative min-w-0 flex-1 md:max-w-md" onSubmit={e => { e.preventDefault(); search(); }}>
+      <SearchBox value={q} onChange={setQ} onSearch={search} className="input pr-12"
+        onPick={s => navigate(`/buscar?${new URLSearchParams({ ...(onSearch ? here : placeParams(loadPlace())), ...s.params })}`)} />
       <button aria-label="Buscar" className="absolute right-0 top-0 flex size-11 items-center justify-center text-sky"><Search className="size-5" /></button>
     </form>
   );
@@ -68,6 +72,8 @@ export function Layout() {
           </nav>
         </div>
       </header>
+      {user && !user.emailVerified && !["/conta", "/anunciar", "/confirmar-email"].includes(pathname) && <p className="border-b border-line bg-raised px-4 py-2 text-center">
+        Confirme seu e-mail para anunciar e conversar. <Link to="/conta" className="link">Ver como</Link></p>}
       <main id="conteudo" className="flex-1"><Outlet /></main>
       {!wizard && <><footer className="mt-16 border-t border-line pb-24 lg:pb-0">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 text-muted">

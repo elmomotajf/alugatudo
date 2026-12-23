@@ -12,6 +12,7 @@ export const newPassword = z.string().min(8, "Use pelo menos 8 caracteres").max(
 const login = {
   email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)),
   password: newPassword,
+  terms: z.literal(true, "Para criar a conta, é preciso concordar com os termos"),
 };
 export const displayName = z.string().trim().min(2, "Informe pelo menos 2 letras").max(80);
 

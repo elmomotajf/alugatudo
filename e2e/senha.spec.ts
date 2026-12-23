@@ -1,9 +1,8 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { criarConta } from "./apoio";
+import { criarConta, recebidos as todos } from "./apoio";
 
-type Mail = { from: string; to: string[]; subject: string; text: string };
-const correio = `http://localhost:${Number(process.env.E2E_PORT ?? 4100) + 100}`;
-const recebidos = async (r: APIRequestContext, email: string) => ((await (await r.get(correio)).json()) as Mail[]).filter(m => m.to.includes(email));
+// A confirmação do cadastro também chega, e não interessa aqui.
+const recebidos = async (r: APIRequestContext, email: string) => (await todos(r, email)).filter(m => !m.subject.startsWith("Confirme"));
 
 test("recupera a senha pelo link do e-mail, que funciona uma vez e derruba as sessões", async ({ page, browser }) => {
   const email = await criarConta(page);

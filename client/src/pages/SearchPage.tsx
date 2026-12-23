@@ -4,8 +4,10 @@ import { PERIODS, searchParams, type SearchResult } from "@shared/listing";
 import { regionById, regionsOf, stateName, ZONES } from "@shared/regions";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, SearchX, SlidersHorizontal } from "lucide-react";
+import { suggestSearch } from "@shared/search-suggest";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { ListingCard } from "@/components/ListingCard";
 import { PlaceButton } from "@/components/PlacePicker";
 import { Alert, Empty, Spinner } from "@/components/ui";
@@ -125,6 +127,7 @@ export function SearchPage() {
   const filterable = sub?.attrs?.filter(a => a.type !== "text") ?? [];
   const zones = p.cidade ? ZONES[p.cidade] : undefined;
   const data = result.data;
+  const near = p.q ? suggestSearch(p.q, 4).filter(s => s.params.q !== p.q) : [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-5">
@@ -195,6 +198,9 @@ export function SearchPage() {
           {result.isError ? <Alert>{result.error.message}</Alert> : !data ? <Spinner /> : data.items.length === 0 ? (
             <Empty icon={SearchX} title="Nenhum anúncio com esses filtros">
               <p>Amplie a região ou tire algum filtro.</p>
+              {near.length > 0 && <><p className="mt-4 text-ink">Você procura por:</p><ul className="mt-2 flex flex-wrap justify-center gap-2">
+                {near.map(s => <li key={s.label + s.where}><Link to={`/buscar?${new URLSearchParams({ ...placeParams(place), ...s.params })}`} className="btn-ghost"><CategoryIcon id={s.category} className="size-5" />{s.label}</Link></li>)}
+              </ul></>}
               {crumbs.length > 1 && <Link to={hrefFor(crumbs.at(-2)![1])} className="btn-ghost mt-4">Buscar em {crumbs.at(-2)![0]}</Link>}
             </Empty>
           ) : (

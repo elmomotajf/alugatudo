@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Alert, Field, invalid } from "@/components/ui";
+import { Alert, Field, invalid, Spinner } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useTitle } from "@/lib/session";
 
@@ -58,6 +58,26 @@ export function NewPassword() {
         </form>
         {save.isError && !errors.password && again}
       </>}
+    </div>
+  );
+}
+
+export function ConfirmPage() {
+  useTitle("Confirmar e-mail");
+  const token = useLocation().hash.slice(1), client = useQueryClient();
+  const { mutate, isSuccess, error } = useMutation({
+    mutationFn: () => api("/auth/confirm", "POST", { token }),
+    // A sessão pode ter sido pedida antes da confirmação e voltar depois dela, já velha.
+    onSuccess: async () => { await client.cancelQueries({ queryKey: ["me"] }); await client.invalidateQueries({ queryKey: ["me"] }); },
+  });
+  useEffect(() => { mutate(); }, [mutate]);
+  return (
+    <div className="mx-auto max-w-md px-4 pt-14">
+      <h1 className="display text-4xl">Confirmar e-mail</h1>
+      {isSuccess ? <div role="status" className="mt-4"><p>E-mail confirmado. Agora você já pode anunciar e conversar.</p>
+        <div className="mt-6 flex flex-wrap gap-3"><Link to="/anunciar" className="btn-primary">Anunciar grátis</Link><Link to="/buscar" className="btn-ghost">Buscar anúncios</Link></div></div>
+        : error ? <div className="mt-4 space-y-6"><Alert>{error.message}</Alert><Link to="/conta" className="btn-ghost">Pedir outro link</Link></div>
+        : <Spinner label="Confirmando" />}
     </div>
   );
 }
