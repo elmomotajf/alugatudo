@@ -4,28 +4,37 @@ import { config } from "./config";
 import { one, pool } from "./db";
 import { HttpError } from "./http";
 
-const COOKIE = "sid";
+const secure = config.appOrigin.startsWith("https://");
+/** Com __Host-, o navegador só aceita o cookie por HTTPS e deste endereço exato: um subdomínio não consegue plantar uma sessão. */
+const COOKIE = secure ? "__Host-sid" : "sid";
 const DAYS = 30;
+const MAX_SESSIONS = 10;
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const derive = (password: string, salt: Buffer) => new Promise<Buffer>((ok, fail) =>
-  scrypt(password.normalize("NFKC"), salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? fail(e) : ok(k))));
+const derive = (password: string, salt: Buffer, p: number) => new Promise<Buffer>((ok, fail) =>
+  scrypt(password.normalize("NFKC"), salt, 64, { N: 32768, r: 8, p, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? fail(e) : ok(k))));
+/** Custo recomendado pela OWASP para N = 2^15. Fica gravado no hash, para poder subir de novo sem invalidar senhas. */
+const COST = 3;
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
-  return `${salt.toString("hex")}:${(await derive(password, salt)).toString("hex")}`;
+  return `${salt.toString("hex")}:${(await derive(password, salt, COST)).toString("hex")}:${COST}`;
 }
 export async function verifyPassword(password: string, stored: string) {
-  const [salt, hash] = stored.split(":").map(p => Buffer.from(p, "hex"));
-  return timingSafeEqual(await derive(password, salt!), hash!);
+  const [salt, hash, cost] = stored.split(":");
+  return timingSafeEqual(await derive(password, Buffer.from(salt!, "hex"), Number(cost ?? 1)), Buffer.from(hash!, "hex"));
 }
+/** Senha gravada com um custo antigo: refaz no próximo login, quando a senha está à mão. */
+export const needsRehash = (stored: string) => stored.split(":")[2] !== String(COST);
 
 const cookieOptions = {
-  httpOnly: true, sameSite: "lax", path: "/", secure: config.appOrigin.startsWith("https://"),
+  httpOnly: true, sameSite: "lax", path: "/", secure,
 } as const;
 
 function readToken(req: Request) {
-  const match = /(?:^|;\s*)sid=([A-Za-z0-9_-]+)/.exec(req.headers.cookie ?? "");
-  return match?.[1];
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [name, value] = part.trim().split("=");
+    if (name === COOKIE && /^[A-Za-z0-9_-]+$/.test(value ?? "")) return value;
+  }
 }
 
 /** O banco guarda só o hash do token: um vazamento da tabela não dá acesso às contas. */
@@ -34,6 +43,10 @@ export async function startSession(res: Response, userId: string) {
   await pool.query(
     "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))",
     [sha(token), userId, DAYS]);
+  await pool.query(
+    `DELETE FROM sessions WHERE token_hash IN
+       (SELECT token_hash FROM sessions WHERE user_id = $1 AND token_hash <> $2 ORDER BY expires_at DESC OFFSET $3)`,
+    [userId, sha(token), MAX_SESSIONS - 1]);
   res.locals.userId = userId; // para o registro de acesso
   res.cookie(COOKIE, token, { ...cookieOptions, maxAge: DAYS * 86_400_000 });
 }

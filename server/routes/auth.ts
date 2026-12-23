@@ -5,16 +5,19 @@ import { displayName, newPassword, registerInput } from "../../shared/account";
 import { company } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
-import { currentUserId, endSession, hashPassword, requireUser, sha, startSession, verifyPassword } from "../auth";
+import { currentUserId, endSession, hashPassword, needsRehash, requireUser, sha, startSession, verifyPassword } from "../auth";
 import { background } from "../background";
 import { config } from "../config";
 import { one, pool, tx } from "../db";
 import { HttpError, parse } from "../http";
-import { limit } from "../rate-limit";
+import { countLogin, forgiveLogin, limit, limitByUser } from "../rate-limit";
 import { sendMail } from "../mail";
 
 export const authRouter = Router();
 const limiter = limit("auth", 15, config.authLimit, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
+// Separado e por hora: o cadastro avisa quando um CPF já existe, e isso não pode virar consulta em massa.
+const registerLimiter = limit("cadastro", 60, Math.ceil(config.authLimit / 2), "Muitos cadastros deste endereço. Tente de novo em uma hora.");
+const passwordLimiter = limitByUser("senha", 15, 10, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
 
 const phone = z.union([z.literal("").transform(() => null), phoneSchema]);
 const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), password: z.string().min(1, "Informe a senha").max(200) });
@@ -35,7 +38,7 @@ authRouter.get("/me", async (req, res) => {
   res.json({ user: id ? await loadUser(id) : null });
 });
 
-authRouter.post("/register", limiter, async (req, res) => {
+authRouter.post("/register", registerLimiter, async (req, res) => {
   const body = parse(registerInput, req.body);
   const [name, legalName] = body.accountType === "pj" ? [body.tradeName || body.legalName, body.legalName] : [body.name, null];
   const user = await one<{ id: string }>(
@@ -56,10 +59,14 @@ authRouter.post("/register", limiter, async (req, res) => {
 const dummyHash = hashPassword("conta-inexistente");
 authRouter.post("/login", limiter, async (req, res) => {
   const body = parse(loginBody, req.body);
+  await countLogin(body.email);
   const user = await one<{ id: string; password_hash: string; suspended_reason: string | null }>("SELECT id, password_hash, suspended_reason FROM users WHERE email = $1", [body.email]);
   const ok = await verifyPassword(body.password, user?.password_hash ?? (await dummyHash));
   if (!user || !ok) throw new HttpError(401, "E-mail ou senha incorretos.");
   if (user.suspended_reason) throw new HttpError(403, `Conta suspensa pela moderação. Motivo: ${user.suspended_reason} Para contestar, escreva para ${company("securityEmail")}.`);
+  await forgiveLogin(body.email);
+  if (needsRehash(user.password_hash))
+    await pool.query("UPDATE users SET password_hash = $2 WHERE id = $1 AND password_hash = $3", [user.id, await hashPassword(body.password), user.password_hash]);
   await startSession(res, user.id);
   res.json({ user: await loadUser(user.id) });
 });
@@ -104,12 +111,43 @@ authRouter.post("/reset", limiter, async (req, res) => {
     await db.query("DELETE FROM sessions WHERE user_id = $1", [reset.user_id]);
     return one<{ email: string }>("UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING email", [reset.user_id, hash], db);
   });
+  await forgiveLogin(user!.email);
   res.json({ ok: true });
-  background("aviso de senha trocada", sendMail({ to: user!.email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
+  warnPasswordChange(user!.email);
+});
+
+function warnPasswordChange(email: string) {
+  if (!config.mail && config.production) return;
+  background("aviso de senha trocada", sendMail({ to: email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
 
 A senha da sua conta no AlugaTudo acabou de ser trocada, e todos os aparelhos foram desconectados.
 
 Se não foi você, crie outra senha agora em ${config.appOrigin}/recuperar-senha e escreva para ${company("securityEmail")}.` }));
+}
+
+// Pede a senha atual: quem pegar o aparelho desbloqueado não consegue tomar a conta.
+authRouter.post("/password", passwordLimiter, async (req, res) => {
+  const id = await requireUser(req);
+  const body = parse(z.object({ current: z.string().min(1, "Informe a senha atual").max(200), password: newPassword }), req.body);
+  const user = await one<{ email: string; password_hash: string }>("SELECT email, password_hash FROM users WHERE id = $1", [id]);
+  if (!(await verifyPassword(body.current, user!.password_hash)))
+    throw new HttpError(400, "Confira os campos destacados.", { current: "Senha atual incorreta" });
+  const hash = await hashPassword(body.password);
+  await tx(async db => {
+    await db.query("UPDATE users SET password_hash = $2 WHERE id = $1", [id, hash]);
+    await db.query("DELETE FROM password_resets WHERE user_id = $1", [id]);
+    await db.query("DELETE FROM sessions WHERE user_id = $1", [id]);
+  });
+  await startSession(res, id);
+  res.json({ ok: true });
+  warnPasswordChange(user!.email);
+});
+
+authRouter.post("/logout-all", async (req, res) => {
+  const id = await requireUser(req);
+  await pool.query("DELETE FROM sessions WHERE user_id = $1", [id]);
+  await endSession(req, res);
+  res.json({ ok: true });
 });
 
 export const deleteExpiredTokens = async () => {

@@ -20,7 +20,7 @@ test("recupera a senha pelo link do e-mail, que funciona uma vez e derruba as se
   await p.goto(link);
   await p.getByLabel("Nova senha").fill("curta");
   await p.getByRole("button", { name: "Salvar nova senha" }).click();
-  await expect(p.getByText("Use pelo menos 8 caracteres")).toBeVisible();
+  await expect(p.getByText("Use pelo menos 10 caracteres")).toBeVisible();
   await p.getByLabel("Nova senha").fill("outra-senha-boa");
   await p.getByRole("button", { name: "Salvar nova senha" }).click();
   await expect(p.getByRole("status")).toContainText("Senha trocada");

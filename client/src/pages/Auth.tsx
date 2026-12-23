@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, type AccountType, type RegisterInput } from "@shared/account";
+import { ACCOUNT_TYPES, PASSWORD_HINT, type AccountType, type RegisterInput } from "@shared/account";
 import { formatCnpj, formatCpf } from "@shared/document";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -58,7 +58,7 @@ export function Auth() {
           </>}
         </>}
         {input("email", "E-mail", { type: "email", autoComplete: "email" })}
-        {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? "Pelo menos 8 caracteres." : undefined })}
+        {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? PASSWORD_HINT : undefined })}
         {creating && <p className="text-sm text-muted">Ao criar a conta, você declara ter 18 anos ou mais, concorda com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e confirma que leu a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>.</p>}
         {send.isError && <Alert>{send.error.message}</Alert>}
         <button className="btn-primary w-full" disabled={send.isPending}>{creating ? "Criar conta" : "Entrar"}</button>

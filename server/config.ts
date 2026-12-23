@@ -26,6 +26,8 @@ export const config = {
   trustProxy: Number(env.TRUST_PROXY || (vercel ? 1 : 0)),
   clientPortHeader: env.CLIENT_PORT_HEADER || null,
   authLimit: Number(env.AUTH_RATE_LIMIT ?? 20),
+  /** Pedidos por minuto e IP. Folgado: operadoras de celular põem muita gente no mesmo IP. */
+  apiLimit: Number(env.API_RATE_LIMIT ?? 300),
   mail: hasMail ? { apiKey: env.RESEND_API_KEY!, from: env.MAIL_FROM!, baseUrl: env.RESEND_BASE_URL || "https://api.resend.com" } : null,
   /** Em produção o disco se perde a cada publicação: sem R2, não se aceita foto. */
   photos: hasR2 || !production || env.ALLOW_LOCAL_UPLOADS === "1",

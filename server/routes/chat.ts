@@ -4,12 +4,12 @@ import type { ChatMessage, ConversationSummary } from "../../shared/listing";
 import { requireUser } from "../auth";
 import { one, pool, rows, tx } from "../db";
 import { HttpError, idParam, parse } from "../http";
-import { limit } from "../rate-limit";
+import { limitByUser } from "../rate-limit";
 import { photoUrl } from "../storage";
 
 export const chatRouter = Router();
 const body = z.object({ body: z.string().trim().min(1, "Escreva uma mensagem").max(2000, "Mensagem longa demais") });
-const limiter = limit("chat", 1, 30, "Muitas mensagens seguidas. Espere um minuto.");
+const limiter = limitByUser("chat", 1, 30, "Muitas mensagens seguidas. Espere um minuto.");
 
 const SUMMARY = `
   SELECT c.id, l.id AS "listingId", l.title AS "listingTitle", l.category, o.name AS "otherName",

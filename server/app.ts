@@ -7,6 +7,7 @@ import { accessLog } from "./access-log";
 import { config } from "./config";
 import { one, pool } from "./db";
 import { errorHandler, HttpError } from "./http";
+import { floodLimit } from "./rate-limit";
 import { authRouter } from "./routes/auth";
 import { chatRouter } from "./routes/chat";
 import { listingsRouter, meRouter } from "./routes/listings";
@@ -41,21 +42,33 @@ export function createApp() {
   app.disable("x-powered-by");
   const https = config.appOrigin.startsWith("https://");
   app.use(helmet({
+    // O HTML da página inicial sai direto da Vercel: mudou aqui, mude também no vercel.json.
     contentSecurityPolicy: { directives: {
+      "base-uri": ["'none'"],
+      "connect-src": ["'self'"],
+      "font-src": ["'self'", "data:"],
+      "frame-ancestors": ["'none'"],
+      "style-src": ["'self'"],
       "img-src": ["'self'", "data:", "blob:", ...(config.r2 ? [new URL(config.r2.publicUrl).origin] : [])],
       "upgrade-insecure-requests": https ? [] : null,
     } },
     strictTransportSecurity: https,
+    frameguard: { action: "deny" },
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }));
+
+  app.use((_req, res, next) => { res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"); next(); });
+  app.use(["/api", "/health", "/anuncio"], floodLimit);
 
   app.get("/health", async (_req, res) => { await pool.query("SELECT 1"); res.json({ ok: true }); });
 
   app.use("/api", accessLog);
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
-    const { origin, host } = req.headers;
-    if (!["GET", "HEAD"].includes(req.method) && origin && origin !== config.appOrigin && URL.parse(origin)?.host !== host)
+    const { origin, host } = req.headers, site = req.get("Sec-Fetch-Site");
+    // Sem Origin, o navegador ainda conta em Sec-Fetch-Site se o pedido partiu de outro site.
+    const foreign = origin ? origin !== config.appOrigin && URL.parse(origin)?.host !== host : site === "cross-site" || site === "same-site";
+    if (!["GET", "HEAD"].includes(req.method) && foreign)
       throw new HttpError(403, "Origem não permitida.");
     next();
   });

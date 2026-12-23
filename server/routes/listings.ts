@@ -6,7 +6,7 @@ import { listingInput, searchWords, type ListingCard, type ListingDetail, type S
 import { currentUserId, isAdmin, requireUser } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
-import { limit } from "../rate-limit";
+import { limit, limitByUser } from "../rate-limit";
 import { buildSearch } from "../search";
 import { deleteImages, photoUrl } from "../storage";
 
@@ -64,7 +64,8 @@ listingsRouter.get("/:id", async (req, res) => {
 
 // Telefone exige login e tem limite próprio: é o alvo óbvio de robôs de coleta.
 const phoneLimiter = limit("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
-listingsRouter.get("/:id/phone", phoneLimiter, async (req, res) => {
+const phoneUserLimiter = limitByUser("telefone", 60, 60, "Você já viu muitos telefones nesta hora. Use o chat ou volte mais tarde.");
+listingsRouter.get("/:id/phone", phoneLimiter, phoneUserLimiter, async (req, res) => {
   const viewer = await requireUser(req);
   const l = await one<{ phone: string | null }>(
     "SELECT phone FROM listings WHERE id = $1 AND (status = 'active' OR user_id = $2)", [idParam(req), viewer]);
@@ -107,7 +108,7 @@ export async function createListing(userId: string, input: Input): Promise<numbe
   });
 }
 
-const publishLimiter = limit("publicar", 60, 40, "Muitos anúncios em pouco tempo. Tente de novo em uma hora.");
+const publishLimiter = limitByUser("publicar", 60, 40, "Muitos anúncios em pouco tempo. Tente de novo em uma hora.");
 listingsRouter.post("/", publishLimiter, async (req, res) => {
   const userId = await requireUser(req);
   res.status(201).json({ id: await createListing(userId, parse(listingInput, req.body)) });
@@ -115,7 +116,8 @@ listingsRouter.post("/", publishLimiter, async (req, res) => {
 
 const notMine = () => new HttpError(404, "Anúncio não encontrado na sua conta.");
 
-listingsRouter.put("/:id", async (req, res) => {
+const editLimiter = limitByUser("editar", 60, 120, "Muitas alterações em pouco tempo. Tente de novo em uma hora.");
+listingsRouter.put("/:id", editLimiter, async (req, res) => {
   const userId = await requireUser(req), id = idParam(req);
   const input = parse(listingInput, req.body);
   const removed = await tx(async db => {

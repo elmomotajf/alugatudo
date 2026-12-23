@@ -157,7 +157,7 @@ export const Cookies = () => (
     <S title="1. O que são"><p>Cookies são pequenos arquivos que o site grava no navegador para lembrar informações. O armazenamento local do navegador faz algo parecido, mas fica só no seu aparelho.</p></S>
     <S title="2. O que usamos">
       <Table head={["Nome", "Tipo", "Para quê", "Duração"]} rows={[
-        ["sid", "Cookie próprio, necessário", "Manter você conectado. Só é criado quando você entra na conta", "30 dias, ou até sair"],
+        ["__Host-sid", "Cookie próprio, necessário", "Manter você conectado. Só é criado quando você entra na conta", "30 dias, ou até sair"],
         ["lugar", "Armazenamento local", "Lembrar a cidade ou região que você escolheu na busca", "Até você apagar os dados do site"],
       ]} />
       <p>Não usamos cookies de estatística, de publicidade nem de terceiros. Por isso o site não mostra um aviso pedindo consentimento.</p>
@@ -183,7 +183,7 @@ export const Safety = () => (
         "Defina a caução e as regras de uso no anúncio.", "Fotografe o item na saída e na volta.", "Não coloque o endereço completo no anúncio. Informe só quando o aluguel estiver combinado."]} />
     </S>
     <S title="No encontro"><List items={["Prefira lugar público e movimentado, de dia.", "Vá com alguém ou avise uma pessoa de confiança.", "Para itens de valor, escolha um local com câmeras."]} /></S>
-    <S title="Sua conta"><List items={["Use uma senha que você não usa em nenhum outro site.", "Saia da conta em aparelhos de outras pessoas.", "Se desconfiar de invasão, troque a senha: isso desconecta todos os aparelhos.", "Só abra o link de troca de senha se foi você quem pediu."]} /></S>
+    <S title="Sua conta"><List items={["Use uma senha que você não usa em nenhum outro site.", "Saia da conta em aparelhos de outras pessoas.", "Se desconfiar de invasão, troque a senha em Conta: isso desconecta os outros aparelhos.", "Só abra o link de troca de senha se foi você quem pediu."]} /></S>
     <S title="Golpes mais comuns">
       <Table head={["Golpe", "Como funciona", "Como evitar"]} rows={[
         ["Falso pagamento", "Mandam comprovante falso ou e-mail dizendo que o aluguel foi pago", "Confira no aplicativo do seu banco"],
