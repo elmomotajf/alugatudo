@@ -25,7 +25,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       DATABASE_URL: database, PORT: String(PORT), APP_ORIGIN: `http://localhost:${PORT}`,
-      NODE_ENV: "production", ALLOW_LOCAL_UPLOADS: "1", AUTH_RATE_LIMIT: "1000", API_RATE_LIMIT: "100000",
+      NODE_ENV: "production", ALLOW_LOCAL_UPLOADS: "1", AUTH_RATE_LIMIT: "1000", REGISTER_RATE_LIMIT: "1000", API_RATE_LIMIT: "100000",
       // Correio simulado: nenhum e-mail sai de verdade.
       RESEND_API_KEY: "chave-de-teste", MAIL_FROM: "AlugaTudo <teste@alugatudo.test>", RESEND_BASE_URL: `http://localhost:${PORT + 100}`,
       // Os testes nunca podem gravar no bucket real, mesmo com um .env completo.

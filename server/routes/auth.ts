@@ -16,7 +16,7 @@ import { sendMail } from "../mail";
 export const authRouter = Router();
 const limiter = limit("auth", 15, config.authLimit, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
 // Separado e por hora: o cadastro avisa quando um CPF já existe, e isso não pode virar consulta em massa.
-const registerLimiter = limit("cadastro", 60, Math.ceil(config.authLimit / 2), "Muitos cadastros deste endereço. Tente de novo em uma hora.");
+const registerLimiter = limit("cadastro", 60, config.registerLimit, "Muitos cadastros deste endereço. Tente de novo em uma hora.");
 const passwordLimiter = limitByUser("senha", 15, 10, "Muitas tentativas. Aguarde 15 minutos e tente de novo.");
 
 const phone = z.union([z.literal("").transform(() => null), phoneSchema]);
@@ -38,7 +38,8 @@ authRouter.get("/me", async (req, res) => {
   res.json({ user: id ? await loadUser(id) : null });
 });
 
-authRouter.post("/register", registerLimiter, async (req, res) => {
+// Confere os campos antes de contar: errar a digitação não gasta o limite.
+authRouter.post("/register", (req, _res, next) => { parse(registerInput, req.body); next(); }, registerLimiter, async (req, res) => {
   const body = parse(registerInput, req.body);
   const [name, legalName] = body.accountType === "pj" ? [body.tradeName || body.legalName, body.legalName] : [body.name, null];
   const user = await one<{ id: string }>(

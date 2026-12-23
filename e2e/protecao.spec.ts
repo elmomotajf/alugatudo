@@ -45,6 +45,20 @@ test("barra a adivinhação de senha contra uma conta", async ({ page, playwrigh
   await robo.dispose();
 });
 
+test("mantém 4 aparelhos por conta e desconecta o mais antigo", async ({ page, playwright, baseURL }) => {
+  const email = await criarConta(page);
+  const conectado = async (r: typeof page.request) => Boolean((await (await r.get("/api/auth/me")).json()).user);
+  const aparelhos = [page.request];
+  for (let i = 0; i < 4; i++) {
+    if (i === 3) for (const a of aparelhos) expect(await conectado(a)).toBe(true);
+    const novo = await playwright.request.newContext({ baseURL });
+    expect((await novo.post("/api/auth/login", { data: { email, password: "senha-segura" } })).status()).toBe(200);
+    aparelhos.push(novo);
+  }
+  expect(await Promise.all(aparelhos.map(conectado))).toEqual([false, true, true, true, true]);
+  for (const a of aparelhos.slice(1)) await a.dispose();
+});
+
 test("recusa pedido de outro site e arquivo disfarçado de foto", async ({ page }) => {
   await criarConta(page);
   for (const headers of <Record<string, string>[]>[{ Origin: "https://golpe.exemplo" }, { "Sec-Fetch-Site": "cross-site" }])

@@ -8,7 +8,8 @@ const secure = config.appOrigin.startsWith("https://");
 /** Com __Host-, o navegador só aceita o cookie por HTTPS e deste endereço exato: um subdomínio não consegue plantar uma sessão. */
 const COOKIE = secure ? "__Host-sid" : "sid";
 const DAYS = 30;
-const MAX_SESSIONS = 10;
+/** Aparelhos conectados ao mesmo tempo. Ao passar disso, sai o que entrou há mais tempo. */
+const MAX_SESSIONS = 4;
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const derive = (password: string, salt: Buffer, p: number) => new Promise<Buffer>((ok, fail) =>
   scrypt(password.normalize("NFKC"), salt, 64, { N: 32768, r: 8, p, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? fail(e) : ok(k))));
