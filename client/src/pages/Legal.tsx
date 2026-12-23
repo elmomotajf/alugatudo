@@ -16,7 +16,7 @@ function Page({ title, intro, dated = true, children }: { title: string; intro?:
       {missing.length > 0 && <p role="note" className="panel mt-6 px-4 py-3">Texto em preparação. Falta informar: {missing.join(", ")}.</p>}
       <div className="leading-relaxed">{children}</div>
       <nav aria-label="Outras páginas" className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-6">
-        <Link className="link" to="/privacidade">Privacidade</Link><Link className="link" to="/cookies">Cookies</Link><Link className="link" to="/seguranca">Segurança</Link>
+        <Link className="link" to="/termos">Termos de Uso</Link><Link className="link" to="/privacidade">Privacidade</Link><Link className="link" to="/cookies">Cookies</Link><Link className="link" to="/seguranca">Segurança</Link>
       </nav>
     </article>
   );
@@ -42,14 +42,63 @@ const Table = ({ head, rows }: { head: string[]; rows: string[][] }) => (
   </table>
 );
 
+export const Terms = () => (
+  <Page title="Termos de Uso">
+    <S title="1. O que é o AlugaTudo">
+      <p>O AlugaTudo é um site de classificados de aluguel, operado por {company("legalName")}, {company("taxId")}, com endereço em {company("address")}. Aqui, quem tem algo para alugar (anunciante) publica anúncios, e quem quer alugar (interessado) busca e entra em contato.</p>
+      {company("taxId").includes("*") && <p>O documento aparece parcialmente oculto para reduzir o risco de fraude. Informamos o número completo a quem pedir pelo e-mail {company("privacyEmail")}.</p>}
+      <p>Ao criar uma conta, você concorda com estes termos e declara ter lido a <Link className="link" to="/privacidade">Política de Privacidade</Link>. Se não concordar, não crie a conta.</p>
+    </S>
+    <S title="2. O que o AlugaTudo não faz">
+      <p>O aluguel é um contrato entre o anunciante e o interessado. O AlugaTudo não é dono dos itens, não é parte nesse contrato e não atua como corretor, seguradora ou transportadora. Também:</p>
+      <List items={["não recebe, guarda nem repassa pagamentos ou cauções;", "não vistoria os itens nem confirma que o anúncio é verdadeiro;", "não consulta a Receita Federal: conferimos só os dígitos do CPF e do CNPJ;", "não participa da entrega nem da devolução."]} />
+      <p>A estimativa de valor mostrada no anúncio é um cálculo sobre os preços informados pelo anunciante. O valor final é o que as partes combinarem.</p>
+    </S>
+    <S title="3. Sua conta">
+      <List items={["É preciso ter 18 anos ou mais. Quem cadastra uma empresa declara ter poderes para representá-la.", "Os dados devem ser verdadeiros e seus. Cada CPF ou CNPJ abre uma única conta.", "A conta é pessoal: não empreste, venda nem alugue.", "Guarde sua senha em segredo e nos avise se suspeitar de uso indevido.", <>Você pode pedir o encerramento da conta quando quiser, pelo e-mail {company("privacyEmail")}.</>]} />
+    </S>
+    <S title="4. Regras para anunciar">
+      <p>Publicar é grátis. O anunciante garante que:</p>
+      <List items={["é dono do item ou tem autorização para alugá-lo;", "a descrição, as fotos e os preços são verdadeiros e estão atualizados;", "informa defeitos, restrições de uso, caução e outras cobranças;", "o item está em condições seguras e com documentos, licenças e seguros que a lei exigir;", "cumpre as obrigações fiscais e, quando for empresa ou fornecedor habitual, o Código de Defesa do Consumidor."]} />
+      <p>Aluguel de imóvel segue também a Lei do Inquilinato (Lei nº 8.245/1991), quando ela se aplicar.</p>
+    </S>
+    <S title="5. O que é proibido">
+      <List items={["Armas, munições, explosivos, drogas, medicamentos e qualquer item ou serviço ilegal.", "Itens roubados, falsificados ou que você não pode ceder a outra pessoa.", "Contas bancárias, documentos, perfis e cadastros de qualquer tipo.", "Animais, órgãos e serviços sexuais.", "Anúncio falso, enganoso, repetido ou de venda disfarçada de aluguel.", "Conteúdo discriminatório, ofensivo ou que viole direitos de outras pessoas.", "Pedir senhas ou códigos, enviar links maliciosos, assediar ou mandar mensagens em massa.", "Copiar dados do site por robôs ou tentar burlar os limites e a segurança do sistema."]} />
+    </S>
+    <S title="6. Entre anunciante e interessado">
+      <p>Combinem por escrito o período, o valor, a caução, a entrega, o uso permitido e o que acontece em caso de atraso, dano, perda ou desistência. Recomendamos um contrato e fotos do item na saída e na volta. Veja as dicas de <Link className="link" to="/seguranca">Segurança</Link>.</p>
+      <p>Quem aluga deve usar o item como combinado e devolvê-lo no prazo e no estado em que recebeu, salvo o desgaste normal.</p>
+    </S>
+    <S title="7. Seu conteúdo">
+      <p>Os textos e as fotos continuam sendo seus. Você nos autoriza, sem custo, a guardar, adaptar o tamanho e exibir esse conteúdo para fazer o site funcionar e divulgar o próprio anúncio, enquanto ele estiver publicado. Envie só fotos que você tem direito de usar.</p>
+      <p>A marca, o visual e o código do AlugaTudo não podem ser usados sem autorização.</p>
+    </S>
+    <S title="8. Remoção de anúncios e contas">
+      <p>Podemos retirar anúncios e suspender ou encerrar contas que descumpram estes termos ou a lei, ou que ofereçam risco a outras pessoas. Sempre que possível, diremos o motivo. Para contestar, escreva para {company("securityEmail")}.</p>
+      <p>Para denunciar um anúncio ou conteúdo, escreva para o mesmo e-mail com o link e o que está errado.</p>
+    </S>
+    <S title="9. Responsabilidades">
+      <p>Cada parte responde pelo que anuncia, combina e faz. Respondemos pelo funcionamento do site e pelas obrigações que a lei nos atribui. Nada nestes termos afasta direitos garantidos pelo Código de Defesa do Consumidor, pelo Marco Civil da Internet ou por outra lei.</p>
+      <p>Trabalhamos para manter o site no ar, mas pode haver interrupções por manutenção, falhas ou serviços de terceiros.</p>
+    </S>
+    <S title="10. Mudanças">
+      <p>Podemos mudar o site e estes termos. Mudanças relevantes serão avisadas no site antes de valer e não atingem aluguéis já combinados. Se o AlugaTudo passar a cobrar por algum serviço, o preço será mostrado antes, e nada será cobrado sem a sua concordância.</p>
+    </S>
+    <S title="11. Lei e foro">
+      <p>Valem as leis do Brasil. O consumidor pode entrar com ação no foro do seu domicílio.</p>
+    </S>
+    <S title="12. Contato"><p>Fale com a gente: {company("securityEmail")}. Assuntos de dados pessoais: {company("privacyEmail")}.</p></S>
+  </Page>
+);
+
 export const Privacy = () => (
   <Page title="Política de Privacidade">
     <S title="1. Quem somos">
-      <p>O AlugaTudo é um site de classificados que aproxima quem tem algo para alugar de quem quer alugar. É operado por {company("legalName")}, CNPJ {company("cnpj")}, com sede em {company("address")}, controladora dos dados pessoais tratados aqui, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a LGPD).</p>
+      <p>O AlugaTudo é um site de classificados que aproxima quem tem algo para alugar de quem quer alugar. É operado por {company("legalName")}, {company("taxId")}, com endereço em {company("address")}, responsável (controlador) pelos dados pessoais tratados aqui, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a LGPD).</p>
       <p>O contrato, o pagamento, a entrega e a devolução são combinados direto entre as partes, fora do AlugaTudo. Não recebemos nem guardamos dados de cartão ou de conta bancária.</p>
     </S>
     <S title="2. A quem se aplica">
-      <p>A quem visita o site, a quem tem conta e a quem fala com o nosso atendimento. Não se aplica a sites de terceiros abertos por links, como o WhatsApp, nem ao uso que outra pessoa faça do que você contou a ela.</p>
+      <p>Esta política acompanha os <Link className="link" to="/termos">Termos de Uso</Link>. Ela se aplica a quem visita o site, a quem tem conta e a quem fala com o nosso atendimento. Não se aplica a sites de terceiros abertos por links, como o WhatsApp, nem ao uso que outra pessoa faça do que você contou a ela.</p>
     </S>
     <S title="3. Quais dados tratamos e para quê">
       <Table head={["Situação", "Dados", "Para quê", "Base legal (LGPD)"]} rows={[
@@ -58,6 +107,7 @@ export const Privacy = () => (
         ["Anúncios", "Título, descrição, fotos, preços, características, cidade, bairro, CEP e telefone de contato", "Publicar o anúncio e mostrá-lo nas buscas. Removemos das fotos os dados ocultos, como a localização do GPS", "Execução de contrato (art. 7º, V)"],
         ["Conversas e favoritos", "Mensagens, data, hora, leitura e anúncios que você salvou", "Permitir a conversa entre as partes e guardar sua lista", "Execução de contrato (art. 7º, V)"],
         ["Navegação", "Endereço IP e, com sua conta aberta, o identificador da sessão", "Manter você conectado e limitar tentativas repetidas e robôs", "Legítimo interesse (art. 7º, IX)"],
+        ["Registros de acesso", "Endereço IP, porta de origem, data, hora, conta e ação feita (por exemplo, entrar ou publicar), sem o conteúdo", "Segurança, apuração de abusos e resposta a ordens judiciais, no prazo de 6 meses do Marco Civil da Internet (Lei nº 12.965/2014, art. 15)", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
         ["Atendimento", "O que você nos enviar por e-mail", "Responder ao seu pedido", "Execução de contrato (art. 7º, V)"],
       ]} />
       <p>Não usamos ferramentas de análise de comportamento, publicidade de terceiros, biometria nem a localização precisa do seu aparelho.</p>
@@ -69,7 +119,7 @@ export const Privacy = () => (
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio. O CPF aparece mascarado até para você.</>,
         <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}) e Cloudflare R2, onde ficam as fotos.</>,
         <><strong>Consulta de CEP:</strong> o CEP digitado é enviado à BrasilAPI e, se preciso, ao ViaCEP, sem nada que identifique você.</>,
-        <><strong>Autoridades</strong>, quando a lei ou uma ordem judicial exigir.</>,
+        <><strong>Autoridades</strong>, quando a lei ou uma ordem judicial exigir. Os registros de acesso ficam sob sigilo e só são entregues por ordem judicial.</>,
       ]} />
       <p>Não vendemos dados pessoais.</p>
     </S>
@@ -80,6 +130,7 @@ export const Privacy = () => (
         ["Anúncio, fotos e conversas sobre ele", "Até você excluir o anúncio. A exclusão apaga também as conversas ligadas a ele"],
         ["Fotos enviadas e não publicadas", "Cerca de 1 dia"],
         ["Sessão de acesso", "30 dias, ou até você sair da conta"],
+        ["Registros de acesso", "6 meses, mesmo que a conta seja encerrada antes. Depois são apagados automaticamente"],
       ]} />
       <p>Podemos guardar por mais tempo o que a lei exigir ou o que for necessário para defesa em processo.</p>
     </S>

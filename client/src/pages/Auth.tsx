@@ -59,7 +59,7 @@ export function Auth() {
         </>}
         {input("email", "E-mail", { type: "email", autoComplete: "email" })}
         {input("password", "Senha", { type: "password", autoComplete: creating ? "new-password" : "current-password", hint: creating ? "Pelo menos 8 caracteres." : undefined })}
-        {creating && <p className="text-sm text-muted">Ao criar a conta, você declara ter 18 anos ou mais e ter lido a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>.</p>}
+        {creating && <p className="text-sm text-muted">Ao criar a conta, você declara ter 18 anos ou mais, concorda com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e confirma que leu a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>.</p>}
         {send.isError && <Alert>{send.error.message}</Alert>}
         <button className="btn-primary w-full" disabled={send.isPending}>{creating ? "Criar conta" : "Entrar"}</button>
       </form>

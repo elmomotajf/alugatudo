@@ -17,6 +17,7 @@ export const config = {
   port: Number(env.PORT ?? 4000),
   appOrigin: (env.APP_ORIGIN ?? "http://localhost:5173").replace(/\/$/, ""),
   trustProxy: Number(env.TRUST_PROXY ?? 0),
+  clientPortHeader: env.CLIENT_PORT_HEADER || null,
   authLimit: Number(env.AUTH_RATE_LIMIT ?? 20),
   r2: hasR2 ? {
     endpoint: env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,

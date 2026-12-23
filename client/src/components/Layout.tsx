@@ -73,7 +73,7 @@ export function Layout() {
           <p>AlugaTudo. O combinado, a entrega e o pagamento são feitos direto com o anunciante.</p>
           <p>Desconfie de quem pede sinal antes de você ver o item.</p>
           <nav aria-label="Institucional" className="flex w-full flex-wrap gap-x-6">
-            {[["/seguranca", "Segurança"], ["/privacidade", "Privacidade"], ["/cookies", "Cookies"]].map(([to, label]) => <Link key={to} to={to!} className="link inline-flex min-h-11 items-center">{label}</Link>)}
+            {[["/seguranca", "Segurança"], ["/termos", "Termos de Uso"], ["/privacidade", "Privacidade"], ["/cookies", "Cookies"]].map(([to, label]) => <Link key={to} to={to!} className="link inline-flex min-h-11 items-center">{label}</Link>)}
           </nav>
         </div>
       </footer>

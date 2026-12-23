@@ -38,12 +38,20 @@ O preparo **apaga** o banco de teste e recusa qualquer banco cujo nome não term
 
 ## Páginas legais
 
-`/privacidade`, `/cookies` e `/seguranca` ficam em `client/src/pages/Legal.tsx` e descrevem o que o sistema faz hoje. Antes de abrir ao
+`/termos`, `/privacidade`, `/cookies` e `/seguranca` ficam em `client/src/pages/Legal.tsx` e descrevem o que o sistema faz hoje. Antes de abrir ao
 público, preencha `shared/company.ts` (as páginas mostram um aviso enquanto faltar algo) e peça a revisão de um advogado.
 Ao ligar pagamento, estatística ou publicidade, atualize os textos e peça consentimento para cookies não necessários.
 
-**Falta para empresas:** o Marco Civil da Internet (art. 15) manda guardar os registros de acesso (IP, data e hora) por 6 meses. O sistema
-ainda não guarda; configure no servidor ou proxy e inclua o prazo na política.
+## Registros de acesso
+
+Prazo do Marco Civil da Internet (art. 15), obrigatório quando o responsável é empresa; ao abrir CNPJ, troque a base legal na
+política para "Obrigação legal (art. 7º, II)". A tabela `access_logs` guarda IP, porta de origem, data e hora, conta e ação, nunca o
+conteúdo, e apaga sozinha o que passa de 6 meses. Navegação entra uma vez a cada 10 minutos por IP e conta; ações, sempre.
+
+- Nenhuma rota da API lê esses dados. Consulte direto no banco e entregue só por ordem judicial:
+  `SELECT * FROM access_logs WHERE user_id = '…' ORDER BY at;`
+- **Atrás de proxy**, acerte `TRUST_PROXY`, senão o IP gravado será o do proxy, e `CLIENT_PORT_HEADER`, senão a porta fica vazia.
+- Restrinja quem acessa o banco e os backups. Se uma autoridade pedir guarda por mais tempo, copie os registros antes de vencerem.
 
 ## Contas
 
@@ -59,6 +67,10 @@ alfanumérico, e cada documento abre uma conta só. O sistema **não consulta a 
 - `shared/listing.ts`: validação do anúncio, parâmetros da busca, cálculo da estimativa.
 - `shared/data/regions.json`, `server/data/cities.json`: gerados por `scripts/gerar-localidades.mjs`.
 - `server/migrations/`: SQL em ordem numérica; `pnpm db:migrate` aplica só o que falta.
+
+## Ideias para o futuro
+
+Em [docs/futuro.md](docs/futuro.md). Nada dali está implementado.
 
 ## Localização
 

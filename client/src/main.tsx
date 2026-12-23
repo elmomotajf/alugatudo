@@ -14,7 +14,7 @@ import { Auth } from "./pages/Auth";
 import { Chat } from "./pages/Chat";
 import { Favorites, MyListings } from "./pages/Mine";
 import { Home } from "./pages/Home";
-import { Cookies, Privacy, Safety } from "./pages/Legal";
+import { Cookies, Privacy, Safety, Terms } from "./pages/Legal";
 import { ListingForm } from "./pages/ListingForm";
 import { ListingPage } from "./pages/ListingPage";
 import { SearchPage } from "./pages/SearchPage";
@@ -48,6 +48,7 @@ const router = createBrowserRouter([{
     { path: "/conversas", element: <Chat /> },
     { path: "/conversas/:id", element: <Chat /> },
     { path: "/conta", element: <Account /> },
+    { path: "/termos", element: <Terms /> },
     { path: "/privacidade", element: <Privacy /> },
     { path: "/cookies", element: <Cookies /> },
     { path: "/seguranca", element: <Safety /> },

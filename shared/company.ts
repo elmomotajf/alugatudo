@@ -1,19 +1,20 @@
 /** Quem opera a plataforma. Preencha tudo antes de abrir ao público: as páginas legais avisam enquanto faltar algo. */
 export const COMPANY = {
-  legalName: "",
-  cnpj: "",
-  address: "",
+  legalName: "Elmo Mota",
+  /** CPF parcialmente oculto, para reduzir risco de fraude: nunca publique o número inteiro. Ao abrir empresa, troque por "CNPJ 00.000.000/0001-00". */
+  taxId: "CPF ***.971.696-**",
+  address: "Rua Guimarães Rosa, 101, CEP 36085-400, Juiz de Fora/MG",
   /** Encarregado pelos dados pessoais (LGPD, art. 41). */
-  privacyOfficer: "",
-  privacyEmail: "",
-  securityEmail: "",
+  privacyOfficer: "Elmo Mota",
+  privacyEmail: "contato@mapahospede.com.br",
+  securityEmail: "contato@mapahospede.com.br",
   hosting: "",
 };
 /** Data da versão em vigor. Mude junto com o texto. */
 export const POLICIES_DATE = "23 de dezembro de 2026";
 
 const LABELS: Record<keyof typeof COMPANY, string> = {
-  legalName: "razão social", cnpj: "CNPJ", address: "endereço", privacyOfficer: "nome do encarregado",
+  legalName: "nome do responsável", taxId: "CPF ou CNPJ", address: "endereço", privacyOfficer: "nome do encarregado",
   privacyEmail: "e-mail de privacidade", securityEmail: "e-mail de segurança", hosting: "hospedagem",
 };
 export const company = (key: keyof typeof COMPANY) => COMPANY[key] || `[${LABELS[key]}]`;

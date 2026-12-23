@@ -34,11 +34,12 @@ export async function startSession(res: Response, userId: string) {
   await pool.query(
     "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))",
     [sha(token), userId, DAYS]);
+  res.locals.userId = userId; // para o registro de acesso
   res.cookie(COOKIE, token, { ...cookieOptions, maxAge: DAYS * 86_400_000 });
 }
 export async function endSession(req: Request, res: Response) {
   const token = readToken(req);
-  if (token) await pool.query("DELETE FROM sessions WHERE token_hash = $1", [sha(token)]);
+  if (token) res.locals.userId = (await one<{ user_id: string }>("DELETE FROM sessions WHERE token_hash = $1 RETURNING user_id", [sha(token)]))?.user_id;
   res.clearCookie(COOKIE, cookieOptions);
 }
 
@@ -46,6 +47,7 @@ export async function currentUserId(req: Request): Promise<string | null> {
   const token = readToken(req);
   if (!token) return null;
   const s = await one<{ user_id: string }>("SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now()", [sha(token)]);
+  if (s && req.res) req.res.locals.userId = s.user_id;
   return s?.user_id ?? null;
 }
 export async function requireUser(req: Request): Promise<string> {

@@ -3,6 +3,7 @@ import path from "node:path";
 import express from "express";
 import helmet from "helmet";
 import { brl, mainPrice } from "../shared/listing";
+import { accessLog } from "./access-log";
 import { config } from "./config";
 import { one, pool } from "./db";
 import { errorHandler, HttpError } from "./http";
@@ -49,6 +50,7 @@ export function createApp() {
 
   app.get("/health", async (_req, res) => { await pool.query("SELECT 1"); res.json({ ok: true }); });
 
+  app.use("/api", accessLog);
   app.use("/api", (req, res, next) => {
     res.set("Cache-Control", "no-store");
     const { origin, host } = req.headers;

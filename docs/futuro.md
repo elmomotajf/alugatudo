@@ -22,4 +22,4 @@ Vai exigir:
 - um meio de pagamento, com confirmação feita pelo servidor;
 - data de "volta ao topo" separada da data de publicação, usada na ordenação da busca;
 - selo visível no anúncio pago, para quem busca saber que é publicidade;
-- revisão das páginas de privacidade e segurança, que hoje dizem que o AlugaTudo não recebe pagamentos.
+- revisão dos termos e das páginas de privacidade e segurança, que hoje dizem que o AlugaTudo não recebe pagamentos.
