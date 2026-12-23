@@ -42,7 +42,8 @@ A limpeza do que vence roda de carona nas visitas; não há cron.
 - `APP_ORIGIN` com `https://` e `TRUST_PROXY` com o número de proxies na frente.
 - **R2:** crie o bucket, ligue um Custom Domain (`R2_PUBLIC_URL`) e um token "Object Read & Write".
   Sem as `R2_*`, produção não aceita fotos. As fotos passam pelo servidor, que as
-  converte para WebP em dois tamanhos e remove o GPS; o bucket não precisa de CORS.
+  converte para WebP em dois tamanhos e remove o GPS; depois da resposta, uma fila no Postgres
+  (`server/photo-queue.ts`) cria a versão AVIF, mais leve, e o WebP fica de reserva; o bucket não precisa de CORS.
 
 - **E-mail:** `RESEND_API_KEY` (só permissão de envio) e `MAIL_FROM` com domínio verificado no Resend. Sem elas ninguém
   recupera a senha em produção. Deixe desligado no Resend o rastreio de cliques do domínio: ele reescreveria o link de troca de senha.

@@ -184,3 +184,25 @@ test("recarregar no meio recomeça pela categoria, e o tipo pode ser escolhido �
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("img", { name: "Foto 1" })).toBeVisible();
 });
+
+test("fila converte a foto para AVIF e mantém o WebP de reserva", async ({ page }) => {
+  await criarConta(page);
+  const up = await page.request.post("/api/uploads", { data: await foto("#0f766e"), headers: { "Content-Type": "image/jpeg" } });
+  const { photo } = await up.json() as { photo: { id: string; url: string } };
+  expect(photo.url).toMatch(/\.webp$/);
+  const created = await page.request.post("/api/listings", { data: anuncio({ images: [photo.id] }) });
+  expect(created.ok()).toBe(true);
+  const mine = async () => ((await (await page.request.get("/api/me/listings")).json()) as { items: { id: number; thumb: string }[] }).items[0]!;
+  await expect.poll(async () => (await mine()).thumb, { timeout: 20_000 }).toMatch(/-mini\.avif$/);
+  const { id, thumb } = await mine();
+  const avif = await page.request.get(photo.url.replace(/webp$/, "avif"));
+  expect(avif.headers()["content-type"]).toBe("image/avif");
+  await page.goto(`/anuncio/${id}`);
+  const img = page.getByRole("img", { name: /foto 1 de 1/ });
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.currentSrc.endsWith(".avif"), el.naturalWidth])).toEqual([true, 1600]);
+  // Prévia do WhatsApp continua em WebP, e apagar o anúncio leva os quatro arquivos.
+  expect(await (await page.request.get(`/anuncio/${id}`)).text()).toMatch(/og:image" content="[^"]+\.webp"/);
+  expect((await page.request.delete(`/api/listings/${id}`)).ok()).toBe(true);
+  for (const url of [photo.url, photo.url.replace(/webp$/, "avif"), thumb, thumb.replace(/avif$/, "webp")])
+    await expect.poll(async () => (await page.request.get(url)).status()).toBe(404);
+});

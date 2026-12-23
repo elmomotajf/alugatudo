@@ -8,13 +8,13 @@ import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
 import { limit } from "../rate-limit";
 import { buildSearch } from "../search";
-import { deleteImages, publicUrl } from "../storage";
+import { deleteImages, photoUrl } from "../storage";
 
 export const listingsRouter = Router();
 export const meRouter = Router();
 
 type Input = z.output<typeof listingInput>;
-type CardRow = Omit<ListingCard, "thumb"> & { thumbKey: string | null };
+type CardRow = Omit<ListingCard, "thumb"> & { thumbKey: string | null; thumbAvif: boolean | null };
 
 const FROM = "FROM listings l JOIN cities c ON c.id = l.city_id JOIN regions r ON r.id = c.region_id";
 /** `viewer` é o placeholder ($n) com o id de quem está vendo, ou NULL. */
@@ -24,9 +24,10 @@ const cardColumns = (viewer: string) => `
   l.condo_fee AS "condoFee", l.iptu, l.removed_reason AS "removedReason",
   l.city_id AS "cityId", c.name AS city, r.uf, r.id AS "regionId", l.created_at AS "createdAt",
   (SELECT i.thumb_key FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS "thumbKey",
+  (SELECT i.avif FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS "thumbAvif",
   (SELECT count(*)::int FROM images i WHERE i.listing_id = l.id) AS "photoCount",
   EXISTS (SELECT 1 FROM favorites f WHERE f.listing_id = l.id AND f.user_id = ${viewer}::uuid) AS favorite`;
-const toCard = ({ thumbKey, ...row }: CardRow): ListingCard => ({ ...row, thumb: thumbKey && publicUrl(thumbKey) });
+const toCard = ({ thumbKey, thumbAvif, ...row }: CardRow): ListingCard => ({ ...row, thumb: thumbKey && photoUrl(thumbKey, thumbAvif === true) });
 
 listingsRouter.get("/", async (req, res) => {
   const viewer = await currentUserId(req);
@@ -49,14 +50,14 @@ listingsRouter.get("/:id", async (req, res) => {
      ${FROM} JOIN users u ON u.id = l.user_id WHERE l.id = $1`, [idParam(req), viewer]);
   const mine = Boolean(row && viewer === row.ownerId);
   if (!row || (row.status !== "active" && !mine && !(await isAdmin(viewer)))) throw new HttpError(404, "Este anúncio não está mais disponível.");
-  const photos = await rows<{ id: string; key: string; thumb_key: string }>(
-    "SELECT id, key, thumb_key FROM images WHERE listing_id = $1 ORDER BY position", [row.id]);
+  const photos = await rows<{ id: string; key: string; thumb_key: string; avif: boolean }>(
+    "SELECT id, key, thumb_key, avif FROM images WHERE listing_id = $1 ORDER BY position", [row.id]);
   const { ownerId, ownerName, ownerSince, ownerType, cep, phone, ...rest } = row;
   const listing: ListingDetail = {
     ...rest, ...toCard(rest), mine,
     cep: mine ? cep : null, phone: mine ? phone : null,
     owner: { id: ownerId, name: ownerName, since: ownerSince, accountType: ownerType },
-    photos: photos.map(p => ({ id: p.id, url: publicUrl(p.key), thumb: publicUrl(p.thumb_key) })),
+    photos: photos.map(p => ({ id: p.id, url: photoUrl(p.key, p.avif), thumb: photoUrl(p.thumb_key, p.avif) })),
   };
   res.json({ listing });
 });

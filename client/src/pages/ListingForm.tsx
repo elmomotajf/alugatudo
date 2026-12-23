@@ -1,3 +1,4 @@
+import { Picture } from "../components/Picture";
 import { CATEGORIES, categoryById, subcategoryById } from "@shared/categories";
 import { brl, DESCRIPTION_MAX, listingInput, listingPath, mainPrice, MAX_PHOTOS, PERIODS, TITLE_MAX, type Attrs, type City, type ListingDetail, type ListingInput, type Photo, type SessionUser } from "@shared/listing";
 import { ZONES } from "@shared/regions";
@@ -112,7 +113,7 @@ function Photos({ items, setItems, error }: { items: Item[]; setItems: (fn: (v: 
         {items.map((it, i) => (
           <li key={it.key} data-testid="foto" className={`panel overflow-hidden ${it.error ? "border-danger" : ""}`}>
             <div className="relative flex aspect-square items-center justify-center bg-raised p-2 text-center text-sm">
-              {it.photo ? <img src={it.photo.thumb} alt={`Foto ${i + 1}`} className="absolute inset-0 size-full object-cover" />
+              {it.photo ? <Picture src={it.photo.thumb} alt={`Foto ${i + 1}`} className="absolute inset-0 size-full object-cover" />
                 : it.error ? <span role="alert" className="text-danger">{it.error}<span className="block break-all text-muted">{it.name}</span></span>
                   : <LoaderCircle className="size-6 animate-spin text-sky" aria-label="Enviando" />}
               {i === 0 && it.photo && <span className="absolute left-2 top-2 rounded bg-bg/85 px-2 py-0.5">Capa</span>}
@@ -358,7 +359,7 @@ function Editor({ user, listing }: { user: SessionUser; listing?: ListingDetail 
         {step === 4 && priceFields}
         {last && <>
           <section aria-label="Resumo" className="panel flex gap-4 p-4">
-            {cover && <img src={cover.thumb} alt="" className="size-24 shrink-0 rounded-md object-cover sm:size-32" />}
+            {cover && <Picture src={cover.thumb} alt="" className="size-24 shrink-0 rounded-md object-cover sm:size-32" />}
             <div className="min-w-0"><p className="break-words text-lg font-medium">{d.title}</p>
               {price && <p className="text-xl font-semibold tabular-nums">{brl(price.cents)}<span className="text-base font-normal text-muted">/{price.label}</span></p>}
               <p className="mt-1 text-muted">{placeLabel({ ...d.place, bairro: d.neighborhood })}</p></div>

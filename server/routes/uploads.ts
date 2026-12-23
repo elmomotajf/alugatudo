@@ -2,15 +2,17 @@ import { randomUUID } from "node:crypto";
 import express, { Router } from "express";
 import sharp from "sharp";
 import { requireUser } from "../auth";
+import { background } from "../background";
 import { config } from "../config";
 import { one, pool, rows } from "../db";
 import { HttpError } from "../http";
+import { drainPhotoQueue } from "../photo-queue";
 import { deleteImages, publicUrl, putImage } from "../storage";
 
 export const uploadsRouter = Router();
 const MAX_DRAFTS = 20;
-// Medido com fotos reais: cerca de 25% menor que o WebP 82 comum, com diferença difícil de notar.
-const WEBP = { quality: 74, effort: 6, smartSubsample: true };
+// Aparece na hora e serve de origem para o AVIF da fila, por isso não é comprimida ao máximo aqui.
+const WEBP = { quality: 80, smartSubsample: true };
 
 // A sessão é conferida antes de ler o corpo: visitante anônimo não ocupa memória com 12 MB.
 uploadsRouter.post("/", async (req, _res, next) => {
@@ -31,7 +33,7 @@ uploadsRouter.post("/", async (req, _res, next) => {
       const base = sharp(req.body, { limitInputPixels: 60_000_000 }).rotate();
       [full, thumb] = await Promise.all([
         base.clone().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp(WEBP).toBuffer(),
-        base.clone().resize(480, 480, { fit: "inside", withoutEnlargement: true }).webp({ ...WEBP, quality: 70 }).toBuffer(),
+        base.clone().resize(480, 480, { fit: "inside", withoutEnlargement: true }).webp(WEBP).toBuffer(),
       ]);
     } catch {
       throw new HttpError(422, "Não conseguimos ler esta foto. Tente outro arquivo.");
@@ -41,6 +43,7 @@ uploadsRouter.post("/", async (req, _res, next) => {
     // Registro antes do arquivo: se o envio cair no meio, a limpeza diária sabe o que apagar.
     await pool.query("INSERT INTO images (id, user_id, key, thumb_key) VALUES ($1, $2, $3, $4)", [id, userId, key, thumbKey]);
     await Promise.all([putImage(key, full), putImage(thumbKey, thumb)]);
+    background("fila de fotos", drainPhotoQueue());
     res.status(201).json({ photo: { id, url: publicUrl(key), thumb: publicUrl(thumbKey) } });
   });
 

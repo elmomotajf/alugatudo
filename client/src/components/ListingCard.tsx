@@ -1,3 +1,4 @@
+import { Picture } from "./Picture";
 import { brl, listingPath, mainPrice, monthlyTotal, type ListingCard as Card, type PeriodId } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Heart, Images, Truck } from "lucide-react";
@@ -9,7 +10,7 @@ import { CategoryIcon } from "./CategoryIcon";
 export function Thumb({ src, category, alt = "", className = "" }: { src: string | null; category: string; alt?: string; className?: string }) {
   return (
     <div className={`flex items-center justify-center overflow-hidden bg-raised ${className}`}>
-      {src ? <img src={src} alt={alt} loading="lazy" className="size-full object-cover" /> : <CategoryIcon id={category} className="size-1/3 max-h-16 text-[#6189cf]" />}
+      {src ? <Picture src={src} alt={alt} loading="lazy" className="size-full object-cover" /> : <CategoryIcon id={category} className="size-1/3 max-h-16 text-[#6189cf]" />}
     </div>
   );
 }

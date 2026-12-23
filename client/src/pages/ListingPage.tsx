@@ -1,3 +1,4 @@
+import { Picture } from "../components/Picture";
 import { accountBadge } from "@shared/account";
 import { categoryById, subcategoryById } from "@shared/categories";
 import { brl, estimate, listingPath, mainPrice, monthlyTotal, PERIODS, type ListingDetail } from "@shared/listing";
@@ -26,7 +27,7 @@ function Gallery({ l }: { l: ListingDetail }) {
   return (
     <div>
       <div className="relative overflow-hidden rounded-lg bg-panel">
-        <img src={l.photos[i]!.url} alt={`${l.title}, foto ${i + 1} de ${n}`} className="aspect-4/3 w-full object-contain" />
+        <Picture src={l.photos[i]!.url} alt={`${l.title}, foto ${i + 1} de ${n}`} className="aspect-4/3 w-full object-contain" />
         {n > 1 && <>
           <button type="button" aria-label="Foto anterior" onClick={() => go(-1)} className={`${arrow} left-3`}><ChevronLeft /></button>
           <button type="button" aria-label="Próxima foto" onClick={() => go(1)} className={`${arrow} right-3`}><ChevronRight /></button>
@@ -34,7 +35,7 @@ function Gallery({ l }: { l: ListingDetail }) {
       </div>
       {n > 1 && <ul className="mt-2 flex gap-2 overflow-x-auto p-1">{l.photos.map((p, k) => (
         <li key={p.id}><button type="button" aria-label={`Ver foto ${k + 1}`} aria-current={k === i} onClick={() => setI(k)}
-          className={`block size-18 overflow-hidden rounded-md border-2 ${k === i ? "border-sky" : "border-transparent"}`}><img src={p.thumb} alt="" className="size-full object-cover" /></button></li>
+          className={`block size-18 overflow-hidden rounded-md border-2 ${k === i ? "border-sky" : "border-transparent"}`}><Picture src={p.thumb} alt="" className="size-full object-cover" /></button></li>
       ))}</ul>}
     </div>
   );

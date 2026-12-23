@@ -9,7 +9,7 @@ const fake = http.createServer((req, res) => {
   req.on("data", c => (body += c)).on("end", () => {
     calls.push({ method: req.method, url: req.url, type: req.headers["content-type"], auth: req.headers.authorization, body });
     res.setHeader("content-type", "application/xml");
-    res.end(req.method === "POST" ? "<DeleteResult/>" : "");
+    res.end(req.method === "POST" ? "<DeleteResult/>" : req.method === "GET" ? "foto" : "");
   });
 });
 beforeAll(async () => {
@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(() => { fake.close(); vi.unstubAllEnvs(); });
 
 it("grava, publica e apaga no R2", async () => {
-  const { putImage, deleteImages, publicUrl } = await import("./storage");
+  const { putImage, deleteImages, getImage, publicUrl } = await import("./storage");
   await putImage("anuncios/a.webp", Buffer.from("foto"));
   expect(calls[0]).toMatchObject({ method: "PUT", type: "image/webp", body: "foto" });
   expect(calls[0]!.url).toMatch(/^\/fotos\/anuncios\/a\.webp/);
@@ -34,4 +34,10 @@ it("grava, publica e apaga no R2", async () => {
   await deleteImages(["anuncios/a.webp", "anuncios/a-mini.webp"]);
   expect(calls[1]!.method).toBe("POST");
   expect(calls[1]!.body).toContain("<Key>anuncios/a-mini.webp</Key>");
+  expect(calls[1]!.body).toContain("<Key>anuncios/a-mini.avif</Key>");
+
+  // A fila lê o original e grava a cópia com o tipo certo.
+  expect((await getImage("anuncios/a.webp")).toString()).toBe("foto");
+  await putImage("anuncios/a.avif", Buffer.from("x"));
+  expect(calls.at(-1)).toMatchObject({ method: "PUT", type: "image/avif" });
 });
