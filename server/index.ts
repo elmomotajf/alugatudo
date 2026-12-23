@@ -2,6 +2,8 @@ import { deleteOldAccessLogs } from "./access-log";
 import { createApp } from "./app";
 import { config } from "./config";
 import { pool } from "./db";
+import { deleteExpiredTokens } from "./routes/auth";
+import { deleteOldReports } from "./routes/reports";
 import { cleanup } from "./routes/uploads";
 
 const server = createApp().listen(config.port, () => {
@@ -9,7 +11,7 @@ const server = createApp().listen(config.port, () => {
 });
 
 const runCleanup = () => {
-  for (const task of [cleanup, deleteOldAccessLogs]) void task().catch((err: unknown) => console.error("limpeza falhou:", err));
+  for (const task of [cleanup, deleteOldAccessLogs, deleteOldReports, deleteExpiredTokens]) void task().catch((err: unknown) => console.error("limpeza falhou:", err));
 };
 runCleanup();
 setInterval(runCleanup, 60 * 60_000).unref();

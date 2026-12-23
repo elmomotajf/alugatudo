@@ -75,7 +75,7 @@ export const Terms = () => (
     </S>
     <S title="8. Remoção de anúncios e contas">
       <p>Podemos retirar anúncios e suspender ou encerrar contas que descumpram estes termos ou a lei, ou que ofereçam risco a outras pessoas. Sempre que possível, diremos o motivo. Para contestar, escreva para {company("securityEmail")}.</p>
-      <p>Para denunciar um anúncio ou conteúdo, escreva para o mesmo e-mail com o link e o que está errado.</p>
+      <p>Para denunciar, use o botão Denunciar no anúncio ou na conversa. Quem não tem conta pode escrever para o mesmo e-mail com o link e o que está errado. Quem foi denunciado não fica sabendo quem denunciou.</p>
     </S>
     <S title="9. Responsabilidades">
       <p>Cada parte responde pelo que anuncia, combina e faz. Respondemos pelo funcionamento do site e pelas obrigações que a lei nos atribui. Nada nestes termos afasta direitos garantidos pelo Código de Defesa do Consumidor, pelo Marco Civil da Internet ou por outra lei.</p>
@@ -108,6 +108,7 @@ export const Privacy = () => (
         ["Conversas e favoritos", "Mensagens, data, hora, leitura e anúncios que você salvou", "Permitir a conversa entre as partes e guardar sua lista", "Execução de contrato (art. 7º, V)"],
         ["Navegação", "Endereço IP e, com sua conta aberta, o identificador da sessão", "Manter você conectado e limitar tentativas repetidas e robôs", "Legítimo interesse (art. 7º, IX)"],
         ["Registros de acesso", "Endereço IP, porta de origem, data, hora, conta e ação feita (por exemplo, entrar ou publicar), sem o conteúdo", "Segurança, apuração de abusos e resposta a ordens judiciais, no prazo de 6 meses do Marco Civil da Internet (Lei nº 12.965/2014, art. 15)", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
+        ["Denúncias", "Quem denunciou, quem foi denunciado, o motivo e uma cópia do anúncio ou das últimas 30 mensagens da conversa", "Analisar golpes e abusos e guardar prova da decisão", "Legítimo interesse (art. 7º, IX) e exercício regular de direitos (art. 7º, VI)"],
         ["Atendimento", "O que você nos enviar por e-mail", "Responder ao seu pedido", "Execução de contrato (art. 7º, V)"],
       ]} />
       <p>Não usamos ferramentas de análise de comportamento, publicidade de terceiros, biometria nem a localização precisa do seu aparelho.</p>
@@ -117,19 +118,22 @@ export const Privacy = () => (
         <><strong>Qualquer visitante</strong> vê o anúncio, a cidade e o bairro, o nome exibido, se você é particular ou empresa e desde quando tem conta.</>,
         <><strong>Quem tem conta</strong> e pede para ver o telefone recebe o número informado no anúncio. Se preferir, deixe em branco e atenda só pelo chat.</>,
         <><strong>Ninguém além de você</strong> vê, pelo site, seu e-mail, CPF ou CNPJ e o CEP do anúncio. O CPF aparece mascarado até para você.</>,
-        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}) e Cloudflare R2, onde ficam as fotos.</>,
+        <><strong>Nossa equipe de moderação</strong> lê o conteúdo denunciado. Conversas não são lidas pelo painel sem que uma das partes denuncie.</>,
+        <><strong>Prestadores de serviço</strong> guardam os dados por nós: hospedagem e banco de dados ({company("hosting")}), Cloudflare R2, onde ficam as fotos, e Resend, que entrega os e-mails de recuperação de senha.</>,
         <><strong>Consulta de CEP:</strong> o CEP digitado é enviado à BrasilAPI e, se preciso, ao ViaCEP, sem nada que identifique você.</>,
         <><strong>Autoridades</strong>, quando a lei ou uma ordem judicial exigir. Os registros de acesso ficam sob sigilo e só são entregues por ordem judicial.</>,
       ]} />
       <p>Não vendemos dados pessoais.</p>
     </S>
-    <S title="5. Transferência internacional"><p>Prestadores como a Cloudflare podem guardar dados fora do Brasil. Nesses casos, seguimos as regras da LGPD para transferência internacional (art. 33).</p></S>
+    <S title="5. Transferência internacional"><p>Prestadores como a Cloudflare e a Resend podem guardar dados fora do Brasil. Nesses casos, seguimos as regras da LGPD para transferência internacional (art. 33).</p></S>
     <S title="6. Por quanto tempo guardamos">
       <Table head={["Dados", "Prazo"]} rows={[
         ["Conta e documento", "Enquanto a conta existir"],
         ["Anúncio, fotos e conversas sobre ele", "Até você excluir o anúncio. A exclusão apaga também as conversas ligadas a ele"],
         ["Fotos enviadas e não publicadas", "Cerca de 1 dia"],
         ["Sessão de acesso", "30 dias, ou até você sair da conta"],
+        ["Link para trocar a senha", "1 hora, ou até ser usado"],
+        ["Denúncias", "Até a análise e por mais 1 ano, mesmo que o anúncio ou a conversa sejam excluídos"],
         ["Registros de acesso", "6 meses, mesmo que a conta seja encerrada antes. Depois são apagados automaticamente"],
       ]} />
       <p>Podemos guardar por mais tempo o que a lei exigir ou o que for necessário para defesa em processo.</p>
@@ -179,7 +183,7 @@ export const Safety = () => (
         "Defina a caução e as regras de uso no anúncio.", "Fotografe o item na saída e na volta.", "Não coloque o endereço completo no anúncio. Informe só quando o aluguel estiver combinado."]} />
     </S>
     <S title="No encontro"><List items={["Prefira lugar público e movimentado, de dia.", "Vá com alguém ou avise uma pessoa de confiança.", "Para itens de valor, escolha um local com câmeras."]} /></S>
-    <S title="Sua conta"><List items={["Use uma senha que você não usa em nenhum outro site.", "Saia da conta em aparelhos de outras pessoas."]} /></S>
+    <S title="Sua conta"><List items={["Use uma senha que você não usa em nenhum outro site.", "Saia da conta em aparelhos de outras pessoas.", "Se desconfiar de invasão, troque a senha: isso desconecta todos os aparelhos.", "Só abra o link de troca de senha se foi você quem pediu."]} /></S>
     <S title="Golpes mais comuns">
       <Table head={["Golpe", "Como funciona", "Como evitar"]} rows={[
         ["Falso pagamento", "Mandam comprovante falso ou e-mail dizendo que o aluguel foi pago", "Confira no aplicativo do seu banco"],
@@ -191,9 +195,9 @@ export const Safety = () => (
         ["Não devolução", "O item não volta no prazo", "Use contrato, caução e documento conferido"],
       ]} />
     </S>
-    <S title="Viu algo errado?"><p>Escreva para {company("securityEmail")} com o link do anúncio e o que aconteceu.</p></S>
+    <S title="Viu algo errado?"><p>Use o botão Denunciar no anúncio ou na conversa. Se não tiver conta, escreva para {company("securityEmail")} com o link do anúncio e o que aconteceu.</p></S>
     <S title="Se você caiu em um golpe">
-      <List ordered items={["Pare a conversa e não envie mais dinheiro nem códigos.", "Guarde imagens das mensagens, do anúncio e dos comprovantes.", "Avise seu banco na hora. Se pagou por Pix, peça a devolução pelo Mecanismo Especial de Devolução (MED).", "Avise a gente, com o link do anúncio.", "Registre um boletim de ocorrência. Na maioria dos estados dá para fazer pela internet."]} />
+      <List ordered items={["Pare a conversa e não envie mais dinheiro nem códigos.", "Guarde imagens das mensagens, do anúncio e dos comprovantes.", "Avise seu banco na hora. Se pagou por Pix, peça a devolução pelo Mecanismo Especial de Devolução (MED).", "Denuncie o anúncio ou a conversa aqui no site.", "Registre um boletim de ocorrência. Na maioria dos estados dá para fazer pela internet."]} />
     </S>
   </Page>
 );

@@ -6,7 +6,7 @@ import { HttpError } from "./http";
 
 const COOKIE = "sid";
 const DAYS = 30;
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const derive = (password: string, salt: Buffer) => new Promise<Buffer>((ok, fail) =>
   scrypt(password.normalize("NFKC"), salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? fail(e) : ok(k))));
 
@@ -46,9 +46,17 @@ export async function endSession(req: Request, res: Response) {
 export async function currentUserId(req: Request): Promise<string | null> {
   const token = readToken(req);
   if (!token) return null;
-  const s = await one<{ user_id: string }>("SELECT user_id FROM sessions WHERE token_hash = $1 AND expires_at > now()", [sha(token)]);
+  const s = await one<{ user_id: string }>(
+    `SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.expires_at > now() AND u.suspended_reason IS NULL`, [sha(token)]);
   if (s && req.res) req.res.locals.userId = s.user_id;
   return s?.user_id ?? null;
+}
+export const isAdmin = async (id: string | null) => Boolean(id && (await one("SELECT 1 FROM users WHERE id = $1 AND is_admin", [id])));
+export async function requireAdmin(req: Request): Promise<string> {
+  const id = await requireUser(req);
+  if (!(await isAdmin(id))) throw new HttpError(403, "Área restrita à moderação.");
+  return id;
 }
 export async function requireUser(req: Request): Promise<string> {
   const id = await currentUserId(req);

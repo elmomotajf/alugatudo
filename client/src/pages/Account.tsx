@@ -1,6 +1,6 @@
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, Heart, LayoutList, LogOut } from "lucide-react";
+import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Alert, Field, formatPhone, invalid, Spinner } from "@/components/ui";
@@ -24,6 +24,7 @@ function Profile({ user }: { user: SessionUser }) {
     <nav aria-label="Sua conta" className="mt-6">
       <Link to="/meus-anuncios" className={row}><LayoutList className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Meus anúncios<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
       <Link to="/favoritos" className={row}><Heart className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Favoritos<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>
+      {user.admin && <Link to="/moderacao" className={row}><ShieldAlert className="size-5 text-sky" strokeWidth={1.75} aria-hidden />Moderação{user.openReports > 0 && ` (${user.openReports} em aberto)`}<ChevronRight className="ml-auto size-4 text-muted" aria-hidden /></Link>}
     </nav>
     <form className="mt-10 space-y-5" onSubmit={e => { e.preventDefault(); save.mutate(); }}>
       <h2 className="text-xl font-semibold">Seus dados</h2>
@@ -38,7 +39,8 @@ function Profile({ user }: { user: SessionUser }) {
       {save.isError && <Alert>{save.error.message}</Alert>}
       <div className="flex items-center gap-4"><button className="btn-primary" disabled={save.isPending}>Salvar dados</button><span role="status" className="text-sky">{save.isSuccess && "Dados salvos"}</span></div>
     </form>
-    <button type="button" className="btn-ghost mt-12" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut className="size-5" aria-hidden />Sair da conta</button>
+    <p className="mt-6"><Link to="/recuperar-senha" className="link inline-flex min-h-11 items-center">Trocar a senha por e-mail</Link></p>
+    <button type="button" className="btn-ghost mt-8" disabled={logout.isPending} onClick={() => logout.mutate()}><LogOut className="size-5" aria-hidden />Sair da conta</button>
   </>;
 }
 

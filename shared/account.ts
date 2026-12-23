@@ -8,9 +8,10 @@ export const ACCOUNT_TYPES = [
 export type AccountType = (typeof ACCOUNT_TYPES)[number]["id"];
 export const accountBadge = (t: AccountType) => (t === "pj" ? "Empresa" : "Particular");
 
+export const newPassword = z.string().min(8, "Use pelo menos 8 caracteres").max(200);
 const login = {
   email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)),
-  password: z.string().min(8, "Use pelo menos 8 caracteres").max(200),
+  password: newPassword,
 };
 export const displayName = z.string().trim().min(2, "Informe pelo menos 2 letras").max(80);
 

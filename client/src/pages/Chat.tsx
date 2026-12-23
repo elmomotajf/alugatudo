@@ -4,6 +4,7 @@ import { ChevronLeft, MessagesSquare, SendHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Thumb, when } from "@/components/ListingCard";
+import { ReportButton } from "@/components/ReportButton";
 import { Alert, Empty, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useRequiredUser, useTitle } from "@/lib/session";
@@ -34,7 +35,8 @@ function Thread({ id }: { id: string }) {
     <div className="flex items-center gap-3 border-b border-line p-3">
       <Link to="/conversas" aria-label="Voltar às conversas" className="btn px-2 md:hidden"><ChevronLeft /></Link>
       <Thumb src={c.thumb} category={c.category} className="size-12 rounded-md" />
-      <div className="min-w-0"><h1 className="font-semibold">{c.otherName}</h1><Link to={listingPath({ id: c.listingId, title: c.listingTitle })} className="link block truncate text-sm">{c.listingTitle}</Link></div>
+      <div className="min-w-0 flex-1"><h1 className="font-semibold">{c.otherName}</h1><Link to={listingPath({ id: c.listingId, title: c.listingTitle })} className="link block truncate text-sm">{c.listingTitle}</Link></div>
+      <ReportButton target={{ conversationId: c.id }} label="Denunciar" className="shrink-0 px-3 text-sm text-muted" />
     </div>
     <div role="log" aria-label="Mensagens" className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
       {messages.map(m => (

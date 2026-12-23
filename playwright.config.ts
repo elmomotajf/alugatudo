@@ -19,15 +19,19 @@ export default defineConfig({
     { name: "desktop", use: devices["Desktop Chrome"] },
     { name: "celular", use: devices["Pixel 7"] },
   ],
-  webServer: {
+  webServer: [{
     command: "tsx e2e/preparar.ts && node dist/server.js",
     url: `http://localhost:${PORT}/health`,
     reuseExistingServer: false,
     env: {
       DATABASE_URL: database, PORT: String(PORT), APP_ORIGIN: `http://localhost:${PORT}`,
       NODE_ENV: "production", ALLOW_LOCAL_UPLOADS: "1", AUTH_RATE_LIMIT: "1000",
+      // Correio simulado: nenhum e-mail sai de verdade.
+      RESEND_API_KEY: "chave-de-teste", MAIL_FROM: "AlugaTudo <teste@alugatudo.test>", RESEND_BASE_URL: `http://localhost:${PORT + 100}`,
       // Os testes nunca podem gravar no bucket real, mesmo com um .env completo.
       R2_ACCESS_KEY_ID: "", R2_SECRET_ACCESS_KEY: "", R2_BUCKET: "", R2_PUBLIC_URL: "", R2_ENDPOINT: "", R2_ACCOUNT_ID: "",
     },
-  },
+  }, {
+    command: "tsx e2e/correio.ts", url: `http://localhost:${PORT + 100}`, reuseExistingServer: false, env: { PORT: String(PORT + 100) },
+  }],
 });

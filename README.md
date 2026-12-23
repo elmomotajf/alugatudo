@@ -36,6 +36,15 @@ O preparo **apaga** o banco de teste e recusa qualquer banco cujo nome não term
   Sem as `R2_*` o servidor se recusa a subir em produção. As fotos passam pelo servidor, que as
   converte para WebP em dois tamanhos e remove o GPS; o bucket não precisa de CORS.
 
+- **E-mail:** `RESEND_API_KEY` (só permissão de envio) e `MAIL_FROM` com domínio verificado no Resend. Também obrigatórias em
+  produção. Deixe desligado no Resend o rastreio de cliques do domínio: ele reescreveria o link de troca de senha.
+
+## Moderação
+
+Crie a conta no site e rode, no servidor, `pnpm admin pessoa@email.com` (para tirar o acesso, acrescente `--remover`).
+O painel fica em `/moderacao`: marcar como sem irregularidade, remover o anúncio ou suspender a conta, tudo reversível.
+O dono vê o motivo, nunca quem denunciou. Não há aviso por e-mail de denúncia nova: o número aparece no topo e em Conta.
+
 ## Páginas legais
 
 `/termos`, `/privacidade`, `/cookies` e `/seguranca` ficam em `client/src/pages/Legal.tsx` e descrevem o que o sistema faz hoje. Antes de abrir ao

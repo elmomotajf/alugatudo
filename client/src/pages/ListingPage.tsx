@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, MapPin, MessageCircle, PackageX, Penc
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { FavoriteButton, Thumb, when } from "@/components/ListingCard";
+import { ReportButton } from "@/components/ReportButton";
 import { Alert, Empty, Field, formatPhone, Spinner } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLoginPath, useSession, useTitle } from "@/lib/session";
@@ -123,7 +124,8 @@ export function ListingPage() {
       <nav aria-label="Caminho" className="text-sm"><ol className="flex flex-wrap items-center gap-x-1">
         {crumbs.map(([label, qs], i) => <li key={qs} className="flex items-center gap-1">{i > 0 && <ChevronRight className="size-3.5 text-muted" aria-hidden />}<Link className="link py-1" to={`/buscar?${qs}`}>{label}</Link></li>)}
       </ol></nav>
-      {l.status === "paused" && <p className="panel mt-3 px-4 py-3">Este anúncio está pausado. Só você consegue ver.</p>}
+      {l.status === "paused" && <p className="panel mt-3 px-4 py-3">Este anúncio está pausado. {l.mine ? "Só você consegue ver." : "Você vê porque é da moderação."}</p>}
+      {l.status === "removed" && <p className="panel mt-3 px-4 py-3">Removido pela moderação: {l.removedReason}</p>}
       <div className="mt-4 grid gap-8 lg:grid-cols-[1fr_23rem]">
         <div className="min-w-0">
           <Gallery key={l.id} l={l} />
@@ -167,6 +169,7 @@ export function ListingPage() {
             <p><span className="font-medium">{l.owner.name}</span><span className="block text-sm text-muted">{accountBadge(l.owner.accountType)}, na AlugaTudo desde {new Date(l.owner.since).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</span></p>
           </div>
           <p className="flex gap-3 px-1 text-sm text-muted"><ShieldCheck className="size-5 shrink-0 text-sky" strokeWidth={1.75} aria-hidden /><span>Veja o item pessoalmente, registre o estado dele em fotos e faça um contrato simples antes de pagar. <Link to="/seguranca" className="link">Mais dicas</Link></span></p>
+          {!l.mine && l.status === "active" && <ReportButton target={{ listingId: l.id }} label="Denunciar anúncio" className="w-full text-muted" />}
         </aside>
       </div>
     </div>

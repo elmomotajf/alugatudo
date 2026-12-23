@@ -11,6 +11,7 @@ import { authRouter } from "./routes/auth";
 import { chatRouter } from "./routes/chat";
 import { listingsRouter, meRouter } from "./routes/listings";
 import { locationsRouter } from "./routes/locations";
+import { adminRouter, reportsRouter } from "./routes/reports";
 import { uploadsRouter } from "./routes/uploads";
 import { LOCAL_DIR, publicUrl } from "./storage";
 
@@ -64,6 +65,8 @@ export function createApp() {
   app.use("/api/locations", locationsRouter);
   app.use("/api/listings", listingsRouter);
   app.use("/api/me", meRouter);
+  app.use("/api/reports", reportsRouter);
+  app.use("/api/admin", adminRouter);
   app.use("/api/conversations", chatRouter);
   app.use("/api", () => { throw new HttpError(404, "Rota não encontrada."); });
 

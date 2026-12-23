@@ -63,6 +63,7 @@ export function Auth() {
         {send.isError && <Alert>{send.error.message}</Alert>}
         <button className="btn-primary w-full" disabled={send.isPending}>{creating ? "Criar conta" : "Entrar"}</button>
       </form>
+      {!creating && <p className="mt-4"><Link to="/recuperar-senha" className="link inline-flex min-h-11 items-center">Esqueci minha senha</Link></p>}
       <p className="mt-6 text-muted">{creating ? "Já tem conta?" : "Ainda não tem conta?"}{" "}
         <button type="button" className="link min-h-8 font-medium" onClick={() => { setCreating(!creating); send.reset(); }}>{creating ? "Entrar" : "Criar conta"}</button></p>
     </div>

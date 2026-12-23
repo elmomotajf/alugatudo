@@ -26,10 +26,11 @@ function MyRow({ l }: { l: Card }) {
         <div className="min-w-0 flex-1 p-4">
           <h2 className="font-medium"><Link to={listingPath(l)} className="hover:underline">{l.title}</Link></h2>
           <Price listing={l} />
-          <p className="text-sm text-muted">{l.city}, {l.uf.toUpperCase()}. {l.status === "active" ? "No ar" : "Pausado"}</p>
+          <p className="text-sm text-muted">{l.city}, {l.uf.toUpperCase()}. {l.status === "active" ? "No ar" : l.status === "paused" ? "Pausado" : "Removido"}</p>
+          {l.removedReason && <p className="mt-1 text-sm text-danger">Removido pela moderação: {l.removedReason} <Link to="/termos" className="link">Como contestar</Link></p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Link to={`${listingPath(l)}/editar`} className="btn-ghost">Editar</Link>
-            <button type="button" className="btn-ghost" disabled={status.isPending} onClick={() => status.mutate()}>{l.status === "active" ? "Pausar" : "Reativar"}</button>
+            {l.status !== "removed" && <button type="button" className="btn-ghost" disabled={status.isPending} onClick={() => status.mutate()}>{l.status === "active" ? "Pausar" : "Reativar"}</button>}
             <button type="button" className="btn-ghost text-danger" onClick={() => setConfirm(true)}>Excluir</button>
           </div>
         </div>

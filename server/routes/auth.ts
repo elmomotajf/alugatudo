@@ -1,13 +1,16 @@
+import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { displayName, registerInput } from "../../shared/account";
+import { displayName, newPassword, registerInput } from "../../shared/account";
+import { company } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
-import { currentUserId, endSession, hashPassword, requireUser, startSession, verifyPassword } from "../auth";
+import { currentUserId, endSession, hashPassword, requireUser, sha, startSession, verifyPassword } from "../auth";
 import { config } from "../config";
-import { one, pool } from "../db";
+import { one, pool, tx } from "../db";
 import { HttpError, parse } from "../http";
+import { sendMail } from "../mail";
 
 export const authRouter = Router();
 const limiter = rateLimit({
@@ -20,7 +23,8 @@ const loginBody = z.object({ email: z.string().trim().toLowerCase().max(200), pa
 
 async function loadUser(id: string): Promise<SessionUser | undefined> {
   const user = await one<SessionUser>(
-    `SELECT u.id, u.name, u.email, u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName",
+    `SELECT u.id, u.name, u.email, u.phone, u.document, u.account_type AS "accountType", u.legal_name AS "legalName", u.is_admin AS admin,
+       CASE WHEN u.is_admin THEN (SELECT count(*)::int FROM reports WHERE outcome IS NULL) ELSE 0 END AS "openReports",
        (SELECT count(*)::int FROM messages m JOIN conversations c ON c.id = m.conversation_id
         WHERE (c.owner_id = u.id OR c.renter_id = u.id) AND m.sender_id <> u.id AND m.read_at IS NULL) AS unread
      FROM users u WHERE u.id = $1`, [id]);
@@ -54,12 +58,65 @@ authRouter.post("/register", limiter, async (req, res) => {
 const dummyHash = hashPassword("conta-inexistente");
 authRouter.post("/login", limiter, async (req, res) => {
   const body = parse(loginBody, req.body);
-  const user = await one<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1", [body.email]);
+  const user = await one<{ id: string; password_hash: string; suspended_reason: string | null }>("SELECT id, password_hash, suspended_reason FROM users WHERE email = $1", [body.email]);
   const ok = await verifyPassword(body.password, user?.password_hash ?? (await dummyHash));
   if (!user || !ok) throw new HttpError(401, "E-mail ou senha incorretos.");
+  if (user.suspended_reason) throw new HttpError(403, `Conta suspensa pela moderação. Motivo: ${user.suspended_reason} Para contestar, escreva para ${company("securityEmail")}.`);
   await startSession(res, user.id);
   res.json({ user: await loadUser(user.id) });
 });
+
+async function sendResetLink(email: string) {
+  const token = randomBytes(32).toString("base64url");
+  // No máximo 3 links válidos por conta: ninguém enche a caixa de entrada de outra pessoa.
+  const user = await one<{ user_id: string }>(
+    `INSERT INTO password_resets (token_hash, user_id, expires_at) SELECT $1, u.id, now() + interval '1 hour' FROM users u
+     WHERE u.email = $2 AND (SELECT count(*) FROM password_resets p WHERE p.user_id = u.id AND p.expires_at > now()) < 3 RETURNING user_id`,
+    [sha(token), email]);
+  if (!user) return;
+  // Depois do # o token não vai para o servidor, então não aparece em log de proxy.
+  await sendMail({ to: email, subject: "Crie uma nova senha no AlugaTudo", text: `Olá!
+
+Alguém pediu para trocar a senha desta conta no AlugaTudo. Para criar uma nova, abra o link:
+
+${config.appOrigin}/nova-senha#${token}
+
+Ele vale por 1 hora e só funciona uma vez.
+
+Se não foi você, ignore este e-mail. Sua senha continua a mesma.` });
+}
+
+authRouter.post("/forgot", limiter, (req, res) => {
+  const { email } = parse(z.object({ email: z.string().trim().toLowerCase().pipe(z.email("E-mail inválido").max(200)) }), req.body);
+  // Responde antes de procurar a conta: nem o texto nem o tempo revelam se o e-mail existe.
+  res.json({ ok: true });
+  sendResetLink(email).catch(err => console.error("recuperação de senha:", err));
+});
+
+authRouter.post("/reset", limiter, async (req, res) => {
+  const { token, password } = parse(z.object({ token: z.string().max(100), password: newPassword }), req.body);
+  const hash = await hashPassword(password);
+  const user = await tx(async db => {
+    const reset = await one<{ user_id: string }>("DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now() RETURNING user_id", [sha(token)], db);
+    if (!reset) throw new HttpError(400, "Este link já foi usado ou venceu. Peça outro.");
+    await db.query("DELETE FROM password_resets WHERE user_id = $1", [reset.user_id]);
+    // Quem estava com a conta aberta em outro aparelho precisa entrar de novo.
+    await db.query("DELETE FROM sessions WHERE user_id = $1", [reset.user_id]);
+    return one<{ email: string }>("UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING email", [reset.user_id, hash], db);
+  });
+  res.json({ ok: true });
+  sendMail({ to: user!.email, subject: "Sua senha do AlugaTudo foi trocada", text: `Olá!
+
+A senha da sua conta no AlugaTudo acabou de ser trocada, e todos os aparelhos foram desconectados.
+
+Se não foi você, crie outra senha agora em ${config.appOrigin}/recuperar-senha e escreva para ${company("securityEmail")}.` })
+    .catch(err => console.error("aviso de senha trocada:", err));
+});
+
+export const deleteExpiredTokens = async () => {
+  await pool.query("DELETE FROM password_resets WHERE expires_at < now()");
+  await pool.query("DELETE FROM sessions WHERE expires_at < now()");
+};
 
 authRouter.post("/logout", async (req, res) => {
   await endSession(req, res);

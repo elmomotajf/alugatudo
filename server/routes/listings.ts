@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { AccountType } from "../../shared/account";
 import { categoryById, subcategoryById } from "../../shared/categories";
 import { listingInput, searchWords, type ListingCard, type ListingDetail, type SearchResult } from "../../shared/listing";
-import { currentUserId, requireUser } from "../auth";
+import { currentUserId, isAdmin, requireUser } from "../auth";
 import { one, pool, rows, tx, type Db } from "../db";
 import { HttpError, idParam, parse } from "../http";
 import { buildSearch } from "../search";
@@ -21,7 +21,7 @@ const FROM = "FROM listings l JOIN cities c ON c.id = l.city_id JOIN regions r O
 const cardColumns = (viewer: string) => `
   l.id, l.title, l.category, l.subcategory, l.quantity, l.delivery, l.status, l.zone, l.neighborhood,
   l.price_hour AS "priceHour", l.price_day AS "priceDay", l.price_week AS "priceWeek", l.price_month AS "priceMonth",
-  l.condo_fee AS "condoFee", l.iptu,
+  l.condo_fee AS "condoFee", l.iptu, l.removed_reason AS "removedReason",
   l.city_id AS "cityId", c.name AS city, r.uf, r.id AS "regionId", l.created_at AS "createdAt",
   (SELECT i.thumb_key FROM images i WHERE i.listing_id = l.id ORDER BY i.position LIMIT 1) AS "thumbKey",
   (SELECT count(*)::int FROM images i WHERE i.listing_id = l.id) AS "photoCount",
@@ -48,7 +48,7 @@ listingsRouter.get("/:id", async (req, res) => {
        u.id AS "ownerId", u.name AS "ownerName", u.created_at AS "ownerSince", u.account_type AS "ownerType"
      ${FROM} JOIN users u ON u.id = l.user_id WHERE l.id = $1`, [idParam(req), viewer]);
   const mine = Boolean(row && viewer === row.ownerId);
-  if (!row || (row.status !== "active" && !mine)) throw new HttpError(404, "Este anúncio não está mais disponível.");
+  if (!row || (row.status !== "active" && !mine && !(await isAdmin(viewer)))) throw new HttpError(404, "Este anúncio não está mais disponível.");
   const photos = await rows<{ id: string; key: string; thumb_key: string }>(
     "SELECT id, key, thumb_key FROM images WHERE listing_id = $1 ORDER BY position", [row.id]);
   const { ownerId, ownerName, ownerSince, ownerType, cep, phone, ...rest } = row;
@@ -137,7 +137,11 @@ listingsRouter.put("/:id", async (req, res) => {
 listingsRouter.patch("/:id/status", async (req, res) => {
   const userId = await requireUser(req);
   const { status } = parse(z.object({ status: z.enum(["active", "paused"]) }), req.body);
-  if (!(await one("UPDATE listings SET status = $3 WHERE id = $1 AND user_id = $2 RETURNING id", [idParam(req), userId, status]))) throw notMine();
+  const id = idParam(req);
+  if (!(await one("UPDATE listings SET status = $3 WHERE id = $1 AND user_id = $2 AND status <> 'removed' RETURNING id", [id, userId, status]))) {
+    if (await one("SELECT 1 FROM listings WHERE id = $1 AND user_id = $2", [id, userId])) throw new HttpError(409, "Este anúncio foi removido pela moderação.");
+    throw notMine();
+  }
   res.json({ ok: true });
 });
 

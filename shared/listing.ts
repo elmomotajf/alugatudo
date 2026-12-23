@@ -98,7 +98,7 @@ export type ListingCard = {
   id: number; title: string; category: string; subcategory: string;
   priceHour: number | null; priceDay: number | null; priceWeek: number | null; priceMonth: number | null;
   condoFee: number | null; iptu: number | null;
-  quantity: number; delivery: boolean; status: "active" | "paused";
+  quantity: number; delivery: boolean; status: "active" | "paused" | "removed"; removedReason: string | null;
   cityId: number; city: string; uf: string; regionId: string; zone: string | null; neighborhood: string;
   createdAt: string; thumb: string | null; photoCount: number; favorite: boolean;
 };
@@ -112,6 +112,7 @@ export type SearchResult = { items: ListingCard[]; total: number; page: number; 
 /** `document` já vem pronto para exibir; o CPF, mascarado. */
 export type SessionUser = {
   id: string; name: string; email: string; phone: string | null; unread: number;
+  admin: boolean; openReports: number;
   accountType: AccountType; legalName: string | null; document: string | null;
 };
 export type City = { id: number; name: string; regionId: string };

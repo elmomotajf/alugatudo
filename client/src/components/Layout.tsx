@@ -1,4 +1,4 @@
-import { CirclePlus, Heart, House, LayoutList, MessageCircle, Search, UserRound, type LucideIcon } from "lucide-react";
+import { CirclePlus, Heart, House, LayoutList, MessageCircle, Search, ShieldAlert, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { loadPlace, placeParams } from "@/lib/place";
@@ -30,7 +30,7 @@ function HeaderSearch() {
   );
 }
 
-const Badge = ({ n }: { n?: number }) => (n ? <span className="rounded-full bg-brand px-1.5 text-sm font-semibold leading-5 text-white">{n}<span className="sr-only"> não lidas</span></span> : null);
+const Badge = ({ n, label = "não lidas" }: { n?: number; label?: string }) => (n ? <span className="rounded-full bg-brand px-1.5 text-sm font-semibold leading-5 text-white">{n}<span className="sr-only"> {label}</span></span> : null);
 
 function BottomLink({ to, icon: Icon, label, badge }: { to: string; icon: LucideIcon; label: string; badge?: number }) {
   return (
@@ -60,6 +60,7 @@ export function Layout() {
               <NavLink to="/meus-anuncios" className={nav}><LayoutList className="size-5" strokeWidth={1.75} aria-hidden />Meus anúncios</NavLink>
               <NavLink to="/conversas" className={nav}><MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />Conversas<Badge n={user.unread} /></NavLink>
               <NavLink to="/favoritos" className={nav} aria-label="Favoritos"><Heart className="size-5" strokeWidth={1.75} aria-hidden /></NavLink>
+              {user.admin && <NavLink to="/moderacao" className={nav}><ShieldAlert className="size-5" strokeWidth={1.75} aria-hidden /><span className="sr-only">Moderação</span><Badge n={user.openReports} label="denúncias abertas" /></NavLink>}
               <NavLink to="/conta" className={nav}><UserRound className="size-5" strokeWidth={1.75} aria-hidden />{user.name.split(" ")[0]}</NavLink>
             </>}
             {!user && !loading && <Link to="/entrar" className="btn hover:bg-raised">Entrar</Link>}
