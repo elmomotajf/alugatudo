@@ -10,8 +10,9 @@ export const COMPANY = {
   securityEmail: "contato@mapahospede.com.br",
   hosting: "Vercel e Supabase",
 };
-/** Data da versão em vigor. Mude junto com o texto: ela fica gravada em cada cadastro como a versão aceita. */
+/** Data mostrada nas páginas e versão gravada em cada cadastro. Mude as duas junto com o texto; no mesmo dia, só o número da versão. */
 export const POLICIES_DATE = "23 de dezembro de 2026";
+export const POLICIES_VERSION = `${POLICIES_DATE}, versão 2`;
 
 const LABELS: Record<keyof typeof COMPANY, string> = {
   legalName: "nome do responsável", taxId: "CPF ou CNPJ", address: "endereço", privacyOfficer: "nome do encarregado",

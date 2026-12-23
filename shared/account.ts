@@ -36,8 +36,20 @@ const login = {
 };
 export const displayName = z.string().trim().min(2, "Informe pelo menos 2 letras").max(80);
 
+const PARTICLES = new Set(["de", "da", "do", "das", "dos", "e"]);
+/** Nome de pessoa com iniciais maiúsculas: "MARIA DA SILVA" e "maria da silva" viram "Maria da Silva". Empresa fica como digitou. */
+export function personName(name: string): string {
+  const words = name.trim().split(/\s+/), shouting = name === name.toLocaleUpperCase("pt-BR");
+  return words.map((w, i) => {
+    const lower = w.toLocaleLowerCase("pt-BR");
+    if (i && PARTICLES.has(lower)) return lower;
+    // Quem escreveu "McDonald" fica assim; só desfaz o nome todo em maiúsculas.
+    return (shouting ? lower : w).replace(/(^|[-'’])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toLocaleUpperCase("pt-BR"));
+  }).join(" ");
+}
+
 export const registerInput = z.discriminatedUnion("accountType", [
-  z.object({ accountType: z.literal("pf"), ...login, name: displayName, document: z.string().transform(cleanDocument).refine(isCpf, "CPF inválido") }),
+  z.object({ accountType: z.literal("pf"), ...login, name: displayName.transform(personName), document: z.string().transform(cleanDocument).refine(isCpf, "CPF inválido") }),
   z.object({
     accountType: z.literal("pj"), ...login,
     legalName: z.string().trim().min(2, "Informe a razão social").max(150),

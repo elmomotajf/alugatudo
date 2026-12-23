@@ -1,4 +1,4 @@
-import { PASSWORD_HINT } from "@shared/account";
+import { PASSWORD_HINT, personName } from "@shared/account";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Heart, LayoutList, LogOut, ShieldAlert, UserRound } from "lucide-react";
@@ -61,7 +61,7 @@ function Profile({ user }: { user: SessionUser }) {
         {user.legalName && <div><dt className="inline">Razão social: </dt><dd className="inline text-ink">{user.legalName}</dd></div>}
         {user.document && <div><dt className="inline">{user.accountType === "pj" ? "CNPJ" : "CPF"}: </dt><dd className="inline text-ink">{user.document}</dd></div>}
       </dl>
-      <Field id="name" label={user.accountType === "pj" ? "Nome fantasia" : "Nome"} error={errors.name} hint={user.identity === "approved" || user.identity === "pending" ? "Se mudar o nome, será preciso confirmar a identidade de novo." : undefined}><input id="name" autoComplete="name" className="input" value={name} onChange={e => setName(e.target.value)} {...invalid("name", errors.name)} /></Field>
+      <Field id="name" label={user.accountType === "pj" ? "Nome fantasia" : "Nome"} error={errors.name} hint={user.identity === "approved" || user.identity === "pending" ? "Se mudar o nome, será preciso confirmar a identidade de novo." : undefined}><input id="name" autoComplete="name" className="input" value={name} onChange={e => setName(e.target.value)} onBlur={() => { if (user.accountType === "pf") setName(personName(name)); }} {...invalid("name", errors.name)} /></Field>
       <Field id="phone" label="Telefone ou WhatsApp" optional error={errors.phone} hint="Já vem preenchido nos próximos anúncios.">
         <input id="phone" type="tel" autoComplete="tel-national" className="input" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} {...invalid("phone", errors.phone)} /></Field>
       <Field id="bio" label="Sobre você" optional error={errors.bio} hint="Aparece no seu perfil. Não coloque telefone nem endereço.">

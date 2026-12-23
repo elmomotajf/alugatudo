@@ -78,12 +78,14 @@ test("só anuncia e conversa depois de confirmar o e-mail, que dá para corrigir
   const errado = `${randomUUID()}@exemplo.com`, certo = `${randomUUID()}@exemplo.com`;
   await page.goto("/entrar?volta=/anunciar");
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await page.getByLabel("Nome").fill("Cliente Novo");
+  await page.getByLabel("Nome").fill("cliente NOVO da silva");
   await page.getByLabel("CPF").fill(cpf());
   await page.getByLabel("E-mail").fill(errado);
   await page.getByLabel("Senha").fill("senha-segura");
+  await expect(page.getByLabel("Nome")).toHaveValue("Cliente NOVO da Silva");
+  await page.getByLabel("Nome").fill("cliente novo da silva");
   // O aceite vem marcado; sem ele a conta não é criada.
-  const aceite = page.getByRole("checkbox", { name: /Li e concordo com os Termos de Uso e a Política de Privacidade/ });
+  const aceite = page.getByRole("checkbox", { name: /Li e concordo com os Termos de Uso e a Política de Privacidade.*não uso conta de terceiros/ });
   await expect(aceite).toBeChecked();
   await aceite.uncheck();
   await page.getByRole("button", { name: "Criar conta" }).click();
@@ -97,6 +99,7 @@ test("só anuncia e conversa depois de confirmar o e-mail, que dá para corrigir
     (await page.request.get(`/api/listings/${id}/phone`)).status(),
     (await page.request.post("/api/uploads", { data: Buffer.from("x"), headers: { "Content-Type": "image/jpeg" } })).status()];
   expect(await barrado()).toEqual([403, 403, 403, 403]);
+  expect((await (await page.request.get("/api/auth/me")).json()).user.name).toBe("Cliente Novo da Silva");
   const antigo = await linkDeConfirmacao(page.request, errado);
 
   await page.getByRole("button", { name: "Corrigir e-mail" }).click();
@@ -136,6 +139,7 @@ test("página aberta desde antes de uma publicação pede para recarregar", asyn
   await page.route(url => url.pathname === "/", r => r.fulfill({ contentType: "text/html", body: '<script src="/assets/index-nova.js"></script>' }));
   await criar.click();
   await expect(page.getByRole("alert")).toContainText("Recarregue a página");
+});
 
 test("não dá para pedir vários e-mails de confirmação seguidos", async ({ page }) => {
   const email = `${randomUUID()}@exemplo.com`;

@@ -55,7 +55,7 @@ export const Terms = () => (
       <p>A estimativa de valor mostrada no anúncio é um cálculo sobre os preços informados pelo anunciante. O valor final é o que as partes combinarem.</p>
     </S>
     <S title="3. Sua conta">
-      <List items={["É preciso ter 18 anos ou mais. Quem cadastra uma empresa declara ter poderes para representá-la.", "Os dados devem ser verdadeiros e seus. Cada CPF ou CNPJ abre uma única conta.", "A conta é pessoal: não empreste, venda nem alugue.", "Guarde sua senha em segredo e nos avise se suspeitar de uso indevido.", <>Você pode pedir o encerramento da conta quando quiser, pelo e-mail {company("privacyEmail")}.</>]} />
+      <List items={["É preciso ter 18 anos ou mais. Quem cadastra uma empresa declara ter poderes para representá-la.", "Ao se cadastrar, você declara que os dados são verdadeiros e seus, e que não usa conta, CPF, CNPJ, e-mail nem documento de terceiros.", "Cada CPF ou CNPJ abre uma única conta.", "A conta é pessoal: não empreste, venda nem alugue, e não use a de outra pessoa. Podemos suspender a conta em nome de terceiros.", "Guarde sua senha em segredo e nos avise se suspeitar de uso indevido.", <>Você pode pedir o encerramento da conta quando quiser, pelo e-mail {company("privacyEmail")}.</>]} />
     </S>
     <S title="4. Regras para anunciar">
       <p>Publicar é grátis. O anunciante garante que:</p>

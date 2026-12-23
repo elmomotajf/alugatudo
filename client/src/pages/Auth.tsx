@@ -1,4 +1,4 @@
-import { ACCOUNT_TYPES, PASSWORD_HINT, type AccountType, type RegisterInput } from "@shared/account";
+import { ACCOUNT_TYPES, PASSWORD_HINT, type AccountType, type RegisterInput, personName } from "@shared/account";
 import { formatCnpj, formatCpf } from "@shared/document";
 import type { SessionUser } from "@shared/listing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -30,10 +30,10 @@ export function Auth() {
     },
   });
   const errors = send.error instanceof ApiError ? send.error.fields : {};
-  const input = (key: keyof typeof v, label: string, o: { type?: string; autoComplete: string; hint?: string; optional?: boolean; format?: (s: string) => string; numeric?: boolean }) => (
+  const input = (key: keyof typeof v, label: string, o: { type?: string; autoComplete: string; hint?: string; optional?: boolean; format?: (s: string) => string; tidy?: (s: string) => string; numeric?: boolean }) => (
     <Field id={key} label={label} error={errors[key]} hint={o.hint} optional={o.optional}>
       <input id={key} type={o.type ?? "text"} autoComplete={o.autoComplete} inputMode={o.numeric ? "numeric" : undefined} required={!o.optional} className="input" value={v[key]}
-        onChange={e => setV({ ...v, [key]: o.format ? o.format(e.target.value) : e.target.value })} {...invalid(key, errors[key])} />
+        onChange={e => setV({ ...v, [key]: o.format ? o.format(e.target.value) : e.target.value })} onBlur={o.tidy && (() => setV(p => ({ ...p, [key]: o.tidy!(p[key]) })))} {...invalid(key, errors[key])} />
     </Field>
   );
   return (
@@ -54,7 +54,7 @@ export function Auth() {
             {input("legalName", "Razão social", { autoComplete: "organization" })}
             {input("tradeName", "Nome fantasia", { autoComplete: "off", optional: true, hint: "É como os outros vão ver a empresa. Em branco, aparece a razão social." })}
           </> : <>
-            {input("name", "Nome", { autoComplete: "name", hint: "É como os outros vão ver você." })}
+            {input("name", "Nome", { autoComplete: "name", tidy: personName, hint: "É como os outros vão ver você." })}
             {input("document", "CPF", { autoComplete: "off", numeric: true, format: formatCpf, hint: "Nunca aparece nos anúncios." })}
           </>}
         </>}
@@ -63,7 +63,7 @@ export function Auth() {
         {creating && <div>
           <label className="flex cursor-pointer items-start gap-3 py-1">
             <input type="checkbox" required checked={terms} onChange={e => setTerms(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-brand" {...invalid("terms", errors.terms)} />
-            <span>Li e concordo com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>, e tenho 18 anos ou mais.</span>
+            <span>Li e concordo com os <Link to="/termos" target="_blank" className="link">Termos de Uso</Link> e a <Link to="/privacidade" target="_blank" className="link">Política de Privacidade</Link>, tenho 18 anos ou mais, e declaro que os dados são meus e que não uso conta de terceiros.</span>
           </label>
           {errors.terms && <p id="terms-error" className="text-danger">{errors.terms}</p>}
         </div>}

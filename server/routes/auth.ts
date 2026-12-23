@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
-import { displayName, newPassword, registerInput } from "../../shared/account";
-import { company, POLICIES_DATE } from "../../shared/company";
+import { displayName, newPassword, personName, registerInput } from "../../shared/account";
+import { company, POLICIES_VERSION } from "../../shared/company";
 import { formatCnpj, maskCpf } from "../../shared/document";
 import { phoneSchema, type SessionUser } from "../../shared/listing";
 import { bioSchema } from "../../shared/profile";
@@ -53,7 +53,7 @@ authRouter.post("/register", (req, _res, next) => { parse(registerInput, req.bod
   const user = await one<{ id: string }>(
     `INSERT INTO users (account_type, name, legal_name, document, email, password_hash, terms_version, terms_accepted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
      ON CONFLICT DO NOTHING RETURNING id`,
-    [body.accountType, name, legalName, body.document, body.email, await hashPassword(body.password), POLICIES_DATE]);
+    [body.accountType, name, legalName, body.document, body.email, await hashPassword(body.password), POLICIES_VERSION]);
   if (!user) {
     const sameEmail = await one("SELECT 1 FROM users WHERE email = $1", [body.email]);
     if (sameEmail) throw new HttpError(409, "Já existe uma conta com este e-mail.", { email: "E-mail já cadastrado" });
@@ -239,12 +239,13 @@ authRouter.patch("/me", async (req, res) => {
   const body = parse(z.object({ name: displayName, phone, bio: bioSchema }), req.body);
   await tx(async db => {
     // O selo garante o nome que foi conferido: outro nome precisa de outra conferência.
-    const before = await one<{ name: string }>("SELECT name FROM users WHERE id = $1 FOR UPDATE", [id], db);
-    if (before!.name !== body.name) {
+    const before = await one<{ name: string; type: string }>("SELECT name, account_type AS type FROM users WHERE id = $1 FOR UPDATE", [id], db);
+    const name = before!.type === "pf" ? personName(body.name) : body.name;
+    if (before!.name.toLowerCase() !== name.toLowerCase()) {
       await db.query("UPDATE users SET identity_verified_at = NULL WHERE id = $1", [id]);
       await db.query("DELETE FROM identity_checks WHERE user_id = $1", [id]);
     }
-    await db.query("UPDATE users SET name = $2, phone = $3, bio = $4 WHERE id = $1", [id, body.name, body.phone, body.bio]);
+    await db.query("UPDATE users SET name = $2, phone = $3, bio = $4 WHERE id = $1", [id, name, body.phone, body.bio]);
   });
   res.json({ user: await loadUser(id) });
 });
